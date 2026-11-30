@@ -1016,3 +1016,12 @@ main.game-screen[data-focus-view=true]>.planning-footer{padding:4px 7px}
  main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(230px,1fr) auto auto}
 }
 @media(max-width:360px){main.game-screen #level-menu span{display:none}}
+
+/* Anchor-specific rules from PR57 must not override the common shell. */
+@media(max-width:650px){
+ main.game-screen[data-has-anchors=true]>header{grid-template-columns:minmax(0,1fr) auto auto auto}
+ main.game-screen[data-has-anchors=true] .brand>div{display:flex;flex-direction:column}
+ main.game-screen[data-has-anchors=true] #focus-view{grid-column:4;grid-row:1}
+ main.game-screen[data-has-anchors=true] .pip-queue{grid-column:1/-1}
+ main.game-screen[data-has-anchors=true] .toolbar #inspect-info{block-size:auto;min-height:1.3em}
+}

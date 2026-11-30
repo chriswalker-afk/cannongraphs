@@ -52,3 +52,43 @@ jobs:
             playwright-report
             test-results
           retention-days: 14
+
+  layout-evidence:
+    # Compare an actual build of the exact pre-PR58 revision with this head.
+    # Independent artifact, kept small enough to inspect original PNGs.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: aa84546ff9c167d7971ccf695cf20f1c424d1daf
+          path: baseline-pr57
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Build exact baseline
+        working-directory: baseline-pr57
+        run: |
+          test "$(git rev-parse HEAD)" = aa84546ff9c167d7971ccf695cf20f1c424d1daf
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Capture baseline
+        run: GRAPH_BASELINE_DIST="$GITHUB_WORKSPACE/baseline-pr57/dist" GRAPH_EVIDENCE_DIR="$GITHUB_WORKSPACE/graph-first-evidence/before" npx playwright test --config playwright.evidence.config.ts
+      - name: Capture candidate
+        if: success()
+        run: GRAPH_EVIDENCE_DIR="$GITHUB_WORKSPACE/graph-first-evidence/after" npx playwright test --config playwright.evidence.config.ts
+      - name: Compare actual coordinate planes
+        if: success()
+        run: node scripts/compare-graph-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: graph-first-original-resolution
+          path: |
+            graph-first-evidence
+            graph-evidence-traces
+          retention-days: 14
