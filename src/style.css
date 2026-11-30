@@ -905,3 +905,178 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
  main.game-screen[data-has-anchors=true] .queue-pip{width:19px;height:20px}
  .anchor-tray{padding:3px 5px}.anchor-part{min-height:40px}.anchor-instructions{font-size:10px}
 }
+
+/* PR58: one graph-first shell, independent of world or learning mode.
+   All controls remain real DOM controls; no fullscreen permission required. */
+main.game-screen{height:auto;min-height:100dvh;max-width:none;gap:4px;padding:5px;grid-template-areas:"heading" "tools" "scene" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto;grid-template-columns:minmax(0,1fr)}
+main.game-screen>header{grid-area:heading;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
+main.game-screen>.toolbar{grid-area:tools;min-width:0;gap:3px 6px;padding:4px 8px;border-radius:8px}
+main.game-screen>.stage{grid-area:scene;min-height:260px;position:relative;border-radius:10px}
+main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
+.game-screen .brand{flex:1 1 180px;gap:5px}
+.game-screen .brand>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.game-screen .brand h1{font-size:clamp(18px,2vw,25px)}
+.game-screen .brand-mark{width:34px;height:34px;border-radius:8px}
+.game-screen #world-label{font-size:12px;font-weight:750;line-height:1.2}
+.game-screen .pip-queue{flex:0 1 auto;gap:3px;align-items:center}
+.game-screen .queue-pip{width:24px;height:25px}
+.game-screen .pip-count{font-size:11px;line-height:1.15}
+.game-screen #inspect-info{flex:1 1 175px;min-width:0;font-size:12px;line-height:1.25;block-size:2.5em}
+.game-screen .camera-tools{gap:2px;margin-left:auto}
+.game-screen .camera-tools button{width:30px;height:30px;touch-action:manipulation}
+.game-screen[data-view-zoomed=false] .camera-tools [id^="pan-"]{display:none}
+.game-screen .motion-mode,.game-screen .graph-preview-toggle,.game-screen #tutorial-help{font-size:11px;padding:5px 8px;min-height:32px}
+.game-screen .game-level-menu,.game-screen .game-sound-settings,.game-screen .focus-view{min-height:34px;padding:5px 8px;font-size:11px;white-space:nowrap}
+.game-screen .focus-view{display:flex;align-items:center;justify-content:center;gap:4px;background:#e4edf2;color:#234d78;border:1px solid #b8cdd8;border-radius:7px}
+.game-screen .focus-view[aria-pressed=true]{background:#315f7b;color:#fff;border-color:#315f7b}
+.game-screen .focus-view svg{width:17px;height:17px;flex-shrink:0}
+.game-screen .program-summary{gap:3px 8px;align-items:center}
+.game-screen #edit-cannons,.game-screen #restart-level{min-height:34px;padding:5px 9px;font-size:12px}
+.game-screen .launch{min-height:36px;padding:6px 14px;font-size:15px}
+.game-screen .launch-panel{gap:5px;min-width:0}
+.game-screen #phase-label{font-size:11px}
+.game-screen .graph-disclosure{font-size:12px;min-width:0;flex:0 1 auto}
+.game-screen .graph-disclosure summary{font-size:11px;font-weight:750;color:#365d75;cursor:pointer;list-style-position:inside;padding:4px 6px;border:1px solid #b8c8ce;border-radius:6px;background:#f8faf8;max-width:100%}
+.game-screen .graph-disclosure summary:focus-visible{outline:2px solid #ad762e;outline-offset:2px}
+.game-screen .graph-disclosure-content{position:fixed;z-index:21;width:max-content;max-width:min(420px,calc(100vw - 16px));max-height:280px;overflow:auto;overscroll-behavior:contain;padding:10px 12px;background:#fffdf4;border:1px solid #b9c8c6;border-radius:9px;box-shadow:0 5px 18px #24374635;color:#294b58}
+.game-screen .graph-disclosure #level-objective{font-size:13px;line-height:1.4;margin:0;max-width:min(420px,calc(100vw - 16px))}
+.game-screen .graph-disclosure .halo-legend{font-size:12px;line-height:1.4;flex-wrap:wrap;gap:6px 10px}
+.game-screen .graph-disclosure:not([open])>.graph-disclosure-content{display:none}
+.game-screen .flight-hint{position:relative}
+.game-screen #hint-evidence:not([hidden]){position:absolute;z-index:20;bottom:calc(100% + 6px);left:0;width:min(420px,100%);max-height:min(220px,45vh);overflow:auto;padding:10px;background:#fffaf0;border:1px solid #cdb885;border-radius:8px;box-shadow:0 4px 16px #24374635;font-size:13px;line-height:1.4}
+main.game-screen[data-tutorial=true]{grid-template-areas:"heading" "tools" "scene" "coach" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto auto}
+.game-screen .tutorial-coach{grid-area:coach;min-width:0;min-height:0;overflow:auto;align-self:stretch;align-items:start;gap:7px;padding:9px 11px}
+.game-screen .tutorial-coach h2{font-size:17px;line-height:1.2}
+.game-screen .tutorial-coach p{font-size:13px;line-height:1.4}
+.game-screen .tutorial-maths{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.game-screen .tutorial-actions button{min-height:34px;font-size:12px;padding:6px 10px}
+@media(min-width:780px){
+ main.game-screen[data-tutorial=true]{grid-template-areas:"heading heading" "tools tools" "scene coach" "launch launch";grid-template-columns:minmax(0,1fr) clamp(225px,24vw,300px);grid-template-rows:auto auto minmax(260px,1fr) auto}
+ .game-screen[data-tutorial=true] .tutorial-coach{display:flex;flex-direction:column;justify-content:flex-start;max-height:100%;overflow:auto}
+ .game-screen[data-tutorial=true] .tutorial-coach-copy{display:grid;flex:0 0 auto;grid-template-columns:minmax(0,1fr);gap:6px}
+ .game-screen[data-tutorial=true] .tutorial-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:5px}
+ .game-screen[data-tutorial=true] .tutorial-maths{display:grid;gap:7px}
+}
+/* Short/wide laptops: do not spend a second header line on the game title.
+   The title stays accessible to assistive technology. */
+@media(max-height:760px), (max-width:1000px){
+ .game-screen .brand h1{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .game-screen .brand-mark{width:30px;height:30px}
+ .game-screen .queue-pip{width:21px;height:22px}
+ .game-screen .pip-queue{gap:2px}
+ .game-screen .brand>div{display:flex;align-items:center;gap:3px 6px}
+}
+@media(min-height:761px) and (min-width:1001px){main.game-screen>header{min-height:54px}}
+/* Focus combines the two top strips on wide screens, otherwise compacts
+   them. All controls including the explicit exit remain reachable. */
+main.game-screen[data-focus-view=true] .brand h1{position:absolute!important;width:1px!important;height:1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+main.game-screen[data-focus-view=true]>header{min-height:0;padding:4px 7px}
+main.game-screen[data-focus-view=true]>.toolbar{padding:3px 6px}
+main.game-screen[data-focus-view=true] .pip-lineup{display:none}
+main.game-screen[data-focus-view=true] .pip-count{font-size:12px;font-weight:800}
+main.game-screen[data-focus-view=true]>.planning-footer{padding:4px 7px}
+@media(min-width:1160px){
+ main.game-screen[data-focus-view=true]:not([data-tutorial=true]){grid-template-columns:minmax(0,1fr) minmax(0,.83fr);grid-template-areas:"heading tools" "scene scene" "launch launch";grid-template-rows:auto minmax(260px,1fr) auto}
+ main.game-screen[data-focus-view=true]:not([data-tutorial=true])>.toolbar{justify-content:flex-end}
+ main.game-screen[data-focus-view=true]:not([data-tutorial=true]) #inspect-info{flex-basis:100%;block-size:auto;min-height:1.3em}
+}
+@media(max-width:650px){
+ main.game-screen{padding:4px;gap:4px;grid-template-rows:auto auto minmax(270px,1fr) auto}
+ main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(270px,1fr) auto auto}
+ main.game-screen>header{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:3px 5px;align-items:center;padding:4px 6px}
+ main.game-screen .brand{grid-column:1;grid-row:1;min-width:0}
+ main.game-screen .brand>div{display:flex;flex-direction:column;align-items:start;gap:2px}
+ main.game-screen #level-menu{grid-column:2;grid-row:1}
+ main.game-screen #sound-settings{grid-column:3;grid-row:1}
+ main.game-screen #focus-view{grid-column:4;grid-row:1}
+ main.game-screen #focus-view span{display:none}
+ main.game-screen .pip-queue{grid-column:1/-1;grid-row:2;justify-content:center;display:flex;flex-wrap:wrap}
+ main.game-screen .game-level-menu,main.game-screen .game-sound-settings,main.game-screen .focus-view{min-height:36px;padding:5px 7px}
+ main.game-screen #world-label{font-size:11px}
+ main.game-screen .toolbar #inspect-info{flex-basis:100%;block-size:auto;min-height:1.3em;font-size:11px}
+ main.game-screen .camera-tools button{width:33px;height:33px}
+ main.game-screen .graph-disclosure summary{font-size:10px;padding:3px 5px}
+ main.game-screen .planning-footer{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ main.game-screen .launch-panel{justify-content:center;flex-wrap:wrap}
+ main.game-screen .tutorial-coach{max-height:220px;overflow:auto;padding:7px 9px}
+ main.game-screen .tutorial-coach p{font-size:13px}
+ main.game-screen[data-focus-view=true] .pip-queue{padding:0}
+}
+@media(max-height:480px) and (min-width:651px){
+ main.game-screen{grid-template-rows:auto auto minmax(210px,1fr) auto}
+ main.game-screen>.stage{min-height:210px}
+ main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(210px,1fr) auto}
+ main.game-screen .queue-pip{width:18px;height:19px}
+ main.game-screen>.toolbar,main.game-screen>header,main.game-screen>.planning-footer{padding:3px 6px}
+ main.game-screen .camera-tools button{width:29px;height:29px}
+ main.game-screen .tutorial-coach{padding:6px 8px}
+ main.game-screen .tutorial-coach p{font-size:12px}
+}
+@media(min-width:651px) and (max-width:779px){
+ main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(230px,1fr) auto auto}
+}
+@media(max-width:360px){main.game-screen #level-menu span{display:none}}
+
+/* Anchor-specific rules from PR57 must not override the common shell. */
+@media(max-width:650px){
+ main.game-screen[data-has-anchors=true]>header{grid-template-columns:minmax(0,1fr) auto auto auto}
+ main.game-screen[data-has-anchors=true] .brand>div{display:flex;flex-direction:column}
+ main.game-screen[data-has-anchors=true] #focus-view{grid-column:4;grid-row:1}
+ main.game-screen[data-has-anchors=true] .pip-queue{grid-column:1/-1}
+ main.game-screen[data-has-anchors=true] .toolbar #inspect-info{block-size:auto;min-height:1.3em}
+}
+
+/* Original-resolution pass: a rail must scroll within the scene rather than
+   expanding the document and pushing Launch below a landscape viewport. */
+.game-screen #inspect-info{overflow:auto;overscroll-behavior:contain}
+.game-screen .cannon-popup[data-rail=true]{align-content:start;gap:6px;padding:8px;border-radius:10px}
+.game-screen .cannon-popup[data-rail=true] .parameter-form-choices{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px}
+.game-screen .cannon-popup[data-rail=true] .parameter-form-choice{min-height:42px;padding:5px}
+.game-screen .cannon-popup[data-rail=true] .parameter-equation{font-size:18px;padding:6px}
+.game-screen .cannon-popup[data-rail=true] .popup-nav button{padding:5px 7px}
+.game-screen #tutorial-coach[data-editor-docked=true]{visibility:hidden}
+@media(min-width:780px){
+ main.game-screen[data-tutorial=true]{height:100dvh;min-height:390px;grid-template-columns:minmax(0,1fr) clamp(260px,27vw,360px);grid-template-rows:auto auto minmax(210px,1fr) auto}
+ main.game-screen[data-tutorial=true] .tutorial-coach{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain}
+}
+main.game-screen[data-tray-rail=true],main.game-screen[data-tray-rail=true][data-focus-view=true]:not([data-tutorial=true]){
+ height:100dvh;min-height:390px;grid-template-columns:minmax(0,1fr) clamp(225px,28vw,260px);
+ grid-template-areas:"heading heading" "tools tools" "scene tray" "launch launch";grid-template-rows:auto auto minmax(210px,1fr) auto
+}
+main.game-screen[data-tray-rail=true]>.stage{min-height:210px}
+main.game-screen[data-tray-rail=true]>.anchor-tray{grid-area:tray;display:flex;flex-direction:column;align-items:stretch;justify-content:start;flex-wrap:nowrap;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:7px;gap:6px;border-radius:10px}
+main.game-screen[data-tray-rail=true] .anchor-tray-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
+main.game-screen[data-tray-rail=true] .anchor-parts{display:grid;grid-template-columns:minmax(0,1fr);flex:none;gap:5px}
+main.game-screen[data-tray-rail=true] .anchor-part{max-width:none;min-height:44px;flex:none;padding:4px 6px}
+main.game-screen[data-tray-rail=true] .anchor-part-copy{font-size:12px;line-height:1.2}
+main.game-screen[data-tray-rail=true] .anchor-tray-actions{justify-content:center;gap:4px}
+main.game-screen[data-tray-rail=true] .anchor-instructions{flex-basis:auto;line-height:1.3}
+@media(max-height:480px) and (min-width:651px){
+ main.game-screen[data-focus-view=true]>header,main.game-screen[data-focus-view=true]>.planning-footer{padding:3px 6px}
+ main.game-screen[data-tray-rail=true]>.anchor-tray{padding:4px;gap:3px}
+ main.game-screen[data-tray-rail=true] .anchor-part{min-height:38px;padding:3px 5px}
+ main.game-screen[data-tray-rail=true] .anchor-part svg{width:26px;height:25px}
+ main.game-screen[data-tray-rail=true] .anchor-part-copy{font-size:11px;line-height:1.1}
+ main.game-screen[data-tray-rail=true] .anchor-tray-actions button{min-height:27px;padding:3px 5px}
+}
+
+/* Keep the inspection viewport stable even for long terrain descriptions.
+   The original mobile inspection-size regression remains unchanged. */
+main.game-screen .toolbar #inspect-info,
+main.game-screen[data-has-anchors=true] .toolbar #inspect-info,
+main.game-screen[data-focus-view=true]:not([data-tutorial=true]) #inspect-info{block-size:2.5em;min-height:2.5em;max-height:2.5em;overflow:auto}
+main.game-screen #inspect-info:focus-visible{outline:2px solid #ad762e;outline-offset:1px;border-radius:3px}
+@media(min-width:1160px){
+ main.game-screen[data-tray-rail=true][data-focus-view=true]:not([data-tutorial=true])>.toolbar #inspect-info{flex:1 1 175px;block-size:2.5em}
+}
+.game-screen .tutorial-editor-body{display:grid;gap:6px;min-width:0}
+.game-screen .cannon-popup[data-rail=true]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;overflow:hidden}
+.game-screen .cannon-popup[data-rail=true] .tutorial-editor-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin;scrollbar-gutter:stable}
+.game-screen .cannon-popup[data-rail=true] .popup-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px;align-items:stretch}
+.game-screen .cannon-popup[data-rail=true] .popup-nav button{white-space:normal;padding:5px 3px;min-height:32px;line-height:1.2}
+.game-screen .cannon-popup[data-rail=true] .popup-nav #popup-done{margin-left:0;padding-inline:7px}
+@media(min-width:780px){
+ main.game-screen[data-tutorial=true] .tutorial-coach{overflow:hidden}
+ main.game-screen[data-tutorial=true] .tutorial-coach-copy{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;scrollbar-width:thin;scrollbar-gutter:stable}
+ main.game-screen[data-tutorial=true] .tutorial-actions{flex:0 0 auto;width:100%}
+}

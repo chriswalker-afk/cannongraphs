@@ -56,7 +56,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  const hasLifts=level.cannons.some(c=>c.lift),hasAnchors=!!level.anchorPuzzle;
  const guidance=()=>hasAnchors?'Choose a cannon, then a mount. Click cannons to edit.':hasLifts?'Drag a striped platform to move it. Click a cannon to inspect its equation.':policy.coordinates?'Click a cannon to program it. Hover or focus an object to inspect it.':'Click a cannon to program it. Read coordinates from the axes.';
  const svg=el('svg',{role:'group',tabindex:'-1','aria-label':(policy.coordinates?'Coordinate playground. Inspect marked objects for coordinates.':'Coordinate playground. Read marked positions from the axes. Object descriptions provide nonvisual access.')+(hasAnchors?' Select a cannon in the tray, then choose an empty mount.':hasLifts?' Drag striped decks or use their arrow keys to move broken cannons.':'')+' Drag the background or use arrows to pan when zoomed.'},stage) as SVGSVGElement;
- let viewport:Viewport={width:960,height:620,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,960,620):34},camera:Camera=initialCamera(level.bounds);
+ let viewport:Viewport={width:960,height:620,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,960,620):Math.max(22,foundryPadding(level.bounds,960,620))},camera:Camera=initialCamera(level.bounds);
  let t=cameraTransform(level.bounds,viewport,camera),pinned:string|undefined,hovered:string|undefined,focused:string|undefined;
  let inspections=new Map<string,Inspection>(),tooltip:SVGGElement;
  let drag:{id:number;x:number;y:number}|undefined,liftDrag:{pointer:number;id:string;offset:number}|undefined;
@@ -217,21 +217,11 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   if(!tooltip)return;
   tooltip.replaceChildren();
   const item=inspections.get(hovered??focused??pinned??'');
-  const infoText=item?((policy.coordinates?item.label+' · '+item.detail:item.label)+(statuses.has(item.id)?' · '+statusLabels[statuses.get(item.id)!]:'')):guidance();
-  if(controls.info.textContent!==infoText)controls.info.textContent=infoText;
-  if(!item||hasAnchors)return; // Salvage inspection stays in the dedicated toolbar, not over the graph.
-  const q=plot();let a=t.toScreen(item.point);
-  if(item.bounds){
-   const lo=t.toScreen({x:item.bounds.minX,y:item.bounds.maxY}),hi=t.toScreen({x:item.bounds.maxX,y:item.bounds.minY});
-   const x1=Math.max(q.x,lo.x),x2=Math.min(q.x+q.w,hi.x),y1=Math.max(q.y,lo.y),y2=Math.min(q.y+q.h,hi.y);
-   if(x2<x1||y2<y1)return;a={x:(x1+x2)/2,y:(y1+y2)/2};
-  }else if(a.x<q.x||a.x>q.x+q.w||a.y<q.y||a.y>q.y+q.h)return;
-  const lines=policy.coordinates?(item.lines??[item.detail]):[];
-  const w=Math.min(Math.max(108,...lines.map(line=>line.length*6.7+20),item.label.length*7+20),viewport.width-12),h=26+18*lines.length;
-  const x=Math.max(6,Math.min(viewport.width-w-6,a.x-w/2)),y=Math.max(4,Math.min(viewport.height-h-4,a.y>h+15?a.y-h-13:a.y+16));
-  el('rect',{x,y,width:w,height:h,rx:8,fill:'#fffaf0',stroke:'#315779','stroke-width':1.5},tooltip);
-  el('text',{x:x+w/2,y:y+15,'text-anchor':'middle','font-size':11,fill:'#536579','font-weight':700},tooltip,item.label);
-  lines.forEach((line,i)=>el('text',{x:x+w/2,y:y+33+i*18,'text-anchor':'middle','font-size':Math.min(13,(w-12)/Math.max(1,line.length*.60)),fill:'#203e55','font-weight':700},tooltip,line));
+  const extra=item?.lines?.filter(line=>line!==item.detail)??[];
+  const infoText=item?((policy.coordinates?item.label+' · '+[item.detail,...extra].join(' · '):item.label)+(statuses.has(item.id)?' · '+statusLabels[statuses.get(item.id)!]:'')):guidance();
+  if(controls.info.textContent!==infoText){controls.info.textContent=infoText;controls.info.title=infoText;}
+  // The dedicated, scrollable inspection strip preserves mathematical
+  // detail without placing a tooltip over a muzzle, coordinate or curve.
  }
  function target(g:Element,item:Inspection,isCannon=false,isMount=false){
   inspections.set(item.id,item);
@@ -356,7 +346,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   tooltip=el('g',{'pointer-events':'none','aria-hidden':'true','data-inspection-tooltip':''},svg) as SVGGElement;
   controls.readout.textContent=Math.round(camera.zoom*100)+'%';controls.out.disabled=camera.zoom<=MIN_ZOOM;controls.in.disabled=camera.zoom>=MAX_ZOOM;
   controls.reset.disabled=camera.zoom===MIN_ZOOM;for(const button of [controls.left,controls.right,controls.up,controls.down])button.disabled=camera.zoom===MIN_ZOOM;
-  if(hasAnchors)stage.closest('main')?.setAttribute('data-view-zoomed',String(camera.zoom>MIN_ZOOM));
+  stage.closest('main')?.setAttribute('data-view-zoomed',String(camera.zoom>MIN_ZOOM));
   svg.classList.toggle('zoomed',camera.zoom>MIN_ZOOM);paintSelection();paintAnchorSelection();inspect();
   if(focusedId){const target=Array.from(svg.querySelectorAll<SVGElement>('[data-inspect]')).find(g=>g.getAttribute('data-inspect')===focusedId&&g.getAttribute('tabindex')==='0');(target??svg).focus({preventScroll:true});}
   if(focusedLift){const handle=Array.from(svg.querySelectorAll<SVGElement>('[data-lift-handle]')).find(g=>g.getAttribute('data-lift-handle')===focusedLift);handle?.focus({preventScroll:true});}
@@ -381,7 +371,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  const stop=(e:PointerEvent)=>{if(liftDrag?.pointer===e.pointerId)liftDrag=undefined;if(drag?.id===e.pointerId){drag=undefined;svg.classList.remove('dragging');}};
  svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);svg.addEventListener('lostpointercapture',stop);
  svg.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=hovered=focused=undefined;inspect();}});
- const observer=new ResizeObserver(()=>{const width=Math.round(stage.clientWidth),height=Math.round(stage.clientHeight);if(width<100||height<100||width===viewport.width&&height===viewport.height)return;viewport={width,height,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,width,height):Math.min(34,Math.max(27,Math.floor(Math.min(width,height)*.09)))};draw();});
+ const observer=new ResizeObserver(()=>{const width=Math.round(stage.clientWidth),height=Math.round(stage.clientHeight);if(width<100||height<100||width===viewport.width&&height===viewport.height)return;viewport={width,height,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,width,height):Math.max(22,foundryPadding(level.bounds,width,height))};draw();});
  observer.observe(stage);draw();
  function revealCannon(id:string){const target=cannonTargets.get(id);if(target?.getAttribute('tabindex')==='-1'){camera=initialCamera(level.bounds);draw();}}
  function focusCannon(id:string){revealCannon(id);(cannonTargets.get(id) as SVGElement|undefined)?.focus({preventScroll:true});}
