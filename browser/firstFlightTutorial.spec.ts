@@ -154,12 +154,18 @@ test.describe('touch notebook',()=>{
  test('touch-sized notebook allows forward, backward and optional mistake without changing graph size',async({page})=>{
  await page.setViewportSize({width:390,height:844});await selectFirst(page,0);
  await page.locator('#tutorial-continue').tap();await page.locator('#tutorial-continue').tap();
+ await page.locator('#tutorial-open-notebook').tap();await expect(page.locator('#lesson-notebook h3')).toBeFocused();
  const graph=await page.locator('[data-graph-plane]').boundingBox(),book=page.locator('#lesson-notebook');
  await book.locator('[data-note-next]').tap();await expect(book).toHaveAttribute('data-page','2');
  await book.locator('[data-note-back]').tap();await expect(book).toHaveAttribute('data-page','1');
  await page.evaluate(()=>window.scrollTo(0,0));
  const after=await page.locator('[data-graph-plane]').boundingBox();
  expect(after!.width).toBeCloseTo(graph!.width,1);expect(after!.height).toBeCloseTo(graph!.height,1);
- await page.locator('#tutorial-skip').tap();await expect(page.locator('#tutorial-coach')).toHaveCount(0);
+ const skip=(await page.locator('#tutorial-skip').boundingBox())!,panel=(await coach(page).boundingBox())!;
+ expect(skip.y+skip.height).toBeLessThanOrEqual(panel.y+panel.height+1);
+ await activate(page,'A');await expect(page.locator('#cannon-popup')).toHaveAttribute('data-rail','true');
+ const popup=(await page.locator('#cannon-popup').boundingBox())!,plot=(await page.locator('[data-graph-plane]').boundingBox())!;
+ expect(popup.y).toBeGreaterThanOrEqual(plot.y+plot.height-1);
+ await page.locator('#popup-done').tap();await page.locator('#tutorial-skip').tap();await expect(page.locator('#tutorial-coach')).toHaveCount(0);
 });
 });

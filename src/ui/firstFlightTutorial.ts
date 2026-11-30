@@ -4,7 +4,7 @@ import {createNavigatorPip} from '../rendering/navigatorPip';
 import {equality,variable,value,rational} from '../game/mathNotation';
 export function mountFirstFlightTutorial(main:HTMLElement,advanceIntro:()=>void,backIntro:()=>void,skip:()=>void,guide:(ids:ReturnType<typeof tutorialMessage>['guides'],visual:TutorialVisual)=>void){
  const panel=document.createElement('section');panel.className='tutorial-coach navigator-cabin';panel.id='tutorial-coach';panel.setAttribute('aria-label','Flight school tutorial');
- panel.innerHTML='<div class="tutorial-coach-copy"><div class="navigator-intro"><div id="navigator-portrait"></div><div class="navigator-id"><strong>Navigator Pip</strong><div class="tutorial-kicker" id="tutorial-step"></div></div></div><div class="navigator-dialogue" aria-live="polite"><h2 id="tutorial-title"></h2><p id="tutorial-text"></p></div><section class="flight-notebook" id="lesson-notebook" aria-label="Flight notebook" hidden><div class="notebook-heading">Flight notebook <span data-notebook-page></span></div><h3 data-notebook-title></h3><p data-notebook-prompt></p><div id="tutorial-maths" class="tutorial-maths"></div><div class="notebook-controls"><button type="button" data-note-back aria-label="Previous calculation">←</button><button type="button" data-note-reveal>Show step</button><button type="button" data-note-next aria-label="Next calculation">Next →</button></div><details class="notebook-mistake" hidden><summary>Optional practice mistake</summary><p>These values are intentionally NOT the exit equation. Try them to see a real splat.</p><div data-mistake-maths></div></details></section></div><div class="tutorial-actions"><button id="tutorial-back" type="button" hidden>← Back</button><button id="tutorial-continue" type="button" hidden></button><button id="tutorial-skip" type="button">Skip tutorial →</button></div>';
+ panel.innerHTML='<div class="tutorial-coach-copy"><div class="navigator-intro"><div id="navigator-portrait"></div><div class="navigator-id"><strong>Navigator Pip</strong><div class="tutorial-kicker" id="tutorial-step"></div></div></div><div class="navigator-dialogue" aria-live="polite"><h2 id="tutorial-title"></h2><p id="tutorial-text"></p><button type="button" id="tutorial-open-notebook" hidden>Read notebook ↓</button></div><section class="flight-notebook" id="lesson-notebook" aria-label="Flight notebook" hidden><div class="notebook-heading">Flight notebook <span data-notebook-page></span></div><h3 data-notebook-title></h3><p data-notebook-prompt></p><div id="tutorial-maths" class="tutorial-maths"></div><div class="notebook-controls"><button type="button" data-note-back aria-label="Previous calculation">←</button><button type="button" data-note-reveal>Show step</button><button type="button" data-note-next aria-label="Next calculation">Next →</button></div><details class="notebook-mistake" hidden><summary>Optional practice mistake</summary><p>These values are intentionally NOT the exit equation. Try them to see a real splat.</p><div data-mistake-maths></div></details></section></div><div class="tutorial-actions"><button id="tutorial-back" type="button" hidden>← Back</button><button id="tutorial-continue" type="button" hidden></button><button id="tutorial-skip" type="button">Skip tutorial →</button></div>';
  main.querySelector('.stage')!.before(panel);
  const instructor=createNavigatorPip();panel.querySelector('#navigator-portrait')!.append(instructor.svg);
  const tip=document.createElement('p');tip.className='tutorial-popup-tip';tip.id='tutorial-popup-tip';tip.hidden=true;
@@ -17,7 +17,8 @@ export function mountFirstFlightTutorial(main:HTMLElement,advanceIntro:()=>void,
  const get=<T extends HTMLElement=HTMLElement>(id:string)=>panel.querySelector<T>('#'+id)!;
  const next=get<HTMLButtonElement>('tutorial-continue'),back=get<HTMLButtonElement>('tutorial-back'),skipButton=get<HTMLButtonElement>('tutorial-skip');
  next.addEventListener('click',advanceIntro);back.addEventListener('click',backIntro);skipButton.addEventListener('click',skip);
- const books=[get('lesson-notebook'),popupBook];
+ const books=[get('lesson-notebook'),popupBook],openBook=get<HTMLButtonElement>('tutorial-open-notebook');
+ openBook.addEventListener('click',()=>{const copy=panel.querySelector<HTMLElement>('.tutorial-coach-copy')!,book=books[0];copy.scrollTop+=book.getBoundingClientRect().top-copy.getBoundingClientRect().top;book.querySelector<HTMLElement>('h3')?.setAttribute('tabindex','-1');book.querySelector<HTMLElement>('h3')?.focus({preventScroll:true});});
  let previous='',previousTarget:Element|undefined,ctx:TutorialContext|undefined,mode:ReturnType<typeof tutorialMessage>['notebook'],page=0,revealed=new Set<number>(),mistakeOpen=false;
  const select=<T extends HTMLElement>(b:HTMLElement,s:string)=>b.querySelector<T>(s)!;
  function visual(){
@@ -40,7 +41,7 @@ export function mountFirstFlightTutorial(main:HTMLElement,advanceIntro:()=>void,
    const mistake=select<HTMLDetailsElement>(b,'.notebook-mistake');mistake.hidden=mode!=='guided';mistake.open=mistakeOpen&&mode==='guided';
    const m=select(b,'[data-mistake-maths]');if(mistake.open)m.replaceChildren(renderMathWorking([equality(variable('m'),value(rational(-2n))),equality(variable('c'),value(rational(14n)))]));else m.replaceChildren();
   }
-  popupNotes.hidden=!mode;
+  popupNotes.hidden=!mode;openBook.hidden=!mode;
   visual();
  }
  for(const b of books){

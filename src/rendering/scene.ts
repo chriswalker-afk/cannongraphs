@@ -14,7 +14,7 @@ import {routeLegs} from '../engine/simulation/linearRoute';
 import type {AttemptResult} from '../engine/simulation/linearAttempt';
 import {createLaunchVisual} from './launchVisual';
 import {createWaitingCrew} from './waitingCrew';
-import {departingIndex} from '../animations/waitingCrew';
+import {departingIndex,waitingCrewSlots} from '../animations/waitingCrew';
 import type {PipLook} from '../game/pipCosmetics';
 import type {CannonLook} from '../game/cannonCosmetics';
 import {makeRapidSchedule,sampleRapidFire,type RapidSchedule,type RapidCounts} from '../animations/rapidFire';
@@ -84,10 +84,14 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   }
   const occupied:{x:number;y:number;w:number;h:number}[]=level.cannons.map(c=>{const a=p(c.position);return {x:a.x-.95*scale,y:a.y-.65*scale,w:1.45*scale,h:1.45*scale};});
   const exitPoint=p(level.exit);occupied.push({x:exitPoint.x-.55*scale,y:exitPoint.y-.75*scale,w:1.1*scale,h:1.55*scale});
+  // Reserve the complete decorative boarding positions, including the
+  // hat and bobbing head of a waiting Pip on a narrow perch.
+  for(const slot of waitingCrewSlots(level,controls.budget??level.creatures)){const a=p(slot);occupied.push({x:a.x-.30*scale,y:a.y-.43*scale,w:.60*scale,h:.73*scale});}
+  for(const o of level.obstacles){const a=p({x:o.bounds.minX,y:o.bounds.maxY}),b=p({x:o.bounds.maxX,y:o.bounds.minY});occupied.push({x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y});}
   const overlap=(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number})=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
   function label(text:string,a:Point,ink:string,kind:string){
    const size=12,w=Math.max(26,text.length*size*.61+10),h=19,gap=9;
-   const choices=[[a.x+gap,a.y-h-gap],[a.x-w-gap,a.y-h-gap],[a.x+gap,a.y+gap],[a.x-w-gap,a.y+gap],[a.x-w/2,a.y-h-26],[a.x-w/2,a.y+26],[a.x+26,a.y-h/2],[a.x-w-26,a.y-h/2]];
+   const choices=[[a.x+gap,a.y-h-gap],[a.x-w-gap,a.y-h-gap],[a.x+gap,a.y+gap],[a.x-w-gap,a.y+gap],[a.x-w/2,a.y-h-26],[a.x-w/2,a.y+26],[a.x+26,a.y-h/2],[a.x-w-26,a.y-h/2],[a.x-w/2,a.y-h-42],[a.x-w/2,a.y+42],[a.x+42,a.y-h/2],[a.x-w-42,a.y-h/2]];
    let best={x:q.x,y:q.y,w,h},cost=Infinity;
    for(const [cx,cy] of choices){
     const rect={x:Math.max(q.x+2,Math.min(q.x+q.w-w-2,cx)),y:Math.max(q.y+2,Math.min(q.y+q.h-h-2,cy)),w,h};

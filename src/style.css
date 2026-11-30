@@ -1136,3 +1136,14 @@ main.game-screen #inspect-info:focus-visible{outline:2px solid #ad762e;outline-o
  .navigator-id strong{font-size:14px}
  .game-screen .navigator-dialogue{padding:6px 8px}
 }
+
+/* Original-resolution QA: the cabin itself never scrolls; only its paper
+   content does. The lesson/skip controls occupy a dedicated fixed row. */
+main.game-screen[data-tutorial=true] .navigator-cabin{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:stretch;overflow:clip}
+main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-coach-copy{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:flex;align-self:end;align-items:center;flex-wrap:wrap;gap:4px;width:100%;min-width:0}
+.game-screen #tutorial-open-notebook{font-size:11px;font-weight:750;min-height:28px;padding:4px 7px;margin-top:5px;border:1px solid #b1c3aa;background:#e6e9dd;color:#345f56}
+.game-screen #tutorial-open-notebook[hidden]{display:none}
+@media(min-height:650px){.game-screen .flight-notebook .tutorial-maths{font-size:19px}.game-screen .navigator-dialogue p{font-size:14px}}
+@media(min-width:780px) and (min-height:650px){.game-screen #tutorial-open-notebook{display:none}}
+@media(max-width:779px){main.game-screen[data-tutorial=true] .navigator-cabin{height:220px;max-height:220px;min-height:220px}.game-screen .cannon-popup[data-rail=true] .popup-nav button{min-height:32px}}

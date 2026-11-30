@@ -16,11 +16,16 @@ async function capture(page:Page,key:string){
   const graph=box('[data-graph-plane]'),stage=box('.stage'),footer=box('.planning-footer');
   const boxes=Array.from(document.querySelectorAll('[data-guide-label-box]')).map(n=>{const r=n.getBoundingClientRect();return {kind:n.getAttribute('data-guide-label-box'),x:r.x,y:r.y,w:r.width,h:r.height};});
   const collisions=boxes.flatMap((a,i)=>boxes.slice(i+1).filter(b=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.5&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.5).map(b=>[a.kind,b.kind]));
-  return {graph,stage,footer,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,guideBoxes:boxes.length,collisions};
+  const pips=Array.from(document.querySelectorAll('[data-waiting-pip]')).filter(n=>getComputedStyle(n).display!=='none').map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
+  const pipCollisions=boxes.flatMap(a=>pips.filter(b=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1).map(()=>a.kind));
+  const dock=document.querySelector('#cannon-popup[data-rail="true"]:not([hidden])')?.getBoundingClientRect();
+  const dockOverlap=dock?Math.max(0,Math.min(graph.x+graph.w,dock.right)-Math.max(graph.x,dock.left))*Math.max(0,Math.min(graph.y+graph.h,dock.bottom)-Math.max(graph.y,dock.top)):0;
+  const cabin=document.querySelector('#tutorial-coach')!.getBoundingClientRect(),skip=document.querySelector('#tutorial-skip')!.getBoundingClientRect();
+  return {graph,stage,footer,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,guideBoxes:boxes.length,collisions,pipCollisions,dockOverlap,skipContained:skip.height===0||skip.bottom<=cabin.bottom+1};
  });
  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.width+2);
  expect(Math.abs(metrics.graph.w/10-metrics.graph.h/8)).toBeLessThan(.02);
- if(!baseline){expect(metrics.collisions).toEqual([]);if(size.width>=780)expect(metrics.footer.y+metrics.footer.h).toBeLessThanOrEqual(size.height+2);}
+ if(!baseline){expect(metrics.collisions).toEqual([]);expect(metrics.pipCollisions).toEqual([]);expect(metrics.dockOverlap).toBeLessThan(.5);expect(metrics.skipContained).toBe(true);if(size.width>=780)expect(metrics.footer.y+metrics.footer.h).toBeLessThanOrEqual(size.height+2);}
  await page.screenshot({path:join(dir,key+'.png'),animations:'disabled'});
  if(metrics.scrollHeight>metrics.height+2)await page.screenshot({path:join(dir,key+'-full.png'),fullPage:true,animations:'disabled'});
  await writeFile(join(dir,key+'.json'),JSON.stringify(metrics,null,2));

@@ -182,7 +182,7 @@ function positionPopup(){
  const margin=8,left=Math.max(vx+margin,area.left+margin),right=Math.min(vx+vw-margin,area.right-margin);
  const top=Math.max(vy+margin,area.top+margin),bottom=Math.min(vy+vh-margin,area.bottom-margin);
  const lessonPanel=app.querySelector<HTMLElement>('#tutorial-coach'),lessonBox=lessonPanel?.getBoundingClientRect();
- const docked=!!lessonBox&&lessonBox.left>=area.right-2&&lessonBox.width>=245&&lessonBox.height>=180;
+ const docked=!!lessonBox&&(lessonBox.left>=area.right-2||lessonBox.top>=area.bottom-2)&&lessonBox.width>=245&&lessonBox.height>=180&&lessonBox.top>=vy-1&&lessonBox.bottom<=vy+vh+1;
  popup.dataset.rail=String(docked);
  if(lessonPanel){lessonPanel.inert=docked;lessonPanel.dataset.editorDocked=String(docked);}
  if(docked&&lessonBox){
