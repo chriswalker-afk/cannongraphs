@@ -17,7 +17,7 @@ export function notebookDestinations(level:Level,source:Cannon):readonly Noteboo
  return targets.map(t=>({...t,...(t.point.x===source.position.x?{unavailable:'Same x-coordinate: a vertical line is not a function of x.'}:(t.point.x-source.position.x)*source.direction<0?{unavailable:'Behind this cannon’s firing direction.'}:{})}));
 }
 export function notebookGeometryKey(level:Level,selected:string){
- return JSON.stringify([level.id,selected,level.cannons.map(c=>[c.id,c.type,c.direction,c.position.x,c.position.y,!!c.lift,inventoryCannon(level,c.id)?.lockedShape??null]),level.exit.x,level.exit.y]);
+ return JSON.stringify([level.id,level.exactCoordinateNote??null,selected,level.cannons.map(c=>[c.id,c.type,c.direction,c.position.x,c.position.y,c.lift??null,inventoryCannon(level,c.id)?.lockedShape??null]),level.exit.x,level.exit.y]);
 }
 export const stepIds=['dx','dy','m','c','start','end'] as const;
 export type HelpStep=typeof stepIds[number];
@@ -35,12 +35,12 @@ export function linearCalculation(from:Point,to:Point):LinearCalculation{
 export interface NotebookAnswer{readonly text:string;readonly correct:boolean;readonly tier:number;readonly feedback:string}
 const blank=():NotebookAnswer=>({text:'',correct:false,tier:0,feedback:''});
 export interface NotebookDraft{readonly target:string;readonly page:number;readonly answers:readonly NotebookAnswer[]}
-export const newNotebookDraft=(target=''):NotebookDraft=>({target,page:0,answers:stepIds.map(blank)});
+export const newNotebookDraft=(target='',count:number=stepIds.length):NotebookDraft=>({target,page:0,answers:Array.from({length:count},blank)});
 export function editNotebookAnswer(d:NotebookDraft,text:string):NotebookDraft{
  if(d.answers[d.page].text===text)return d;
  return {...d,answers:d.answers.map((a,i)=>i<d.page?a:i===d.page?{...a,text,correct:false,feedback:''}:{...a,correct:false,feedback:''})};
 }
-export function checkNotebookAnswer(d:NotebookDraft,calculation:LinearCalculation):NotebookDraft{
+export function checkNotebookAnswer(d:NotebookDraft,calculation:{readonly expected:readonly Rational[]}):NotebookDraft{
  let correct=false,feedback='';
  try{
   const input=parseConstantExpression(d.answers[d.page].text),expected=calculation.expected[d.page];
@@ -51,7 +51,7 @@ export function checkNotebookAnswer(d:NotebookDraft,calculation:LinearCalculatio
 }
 export function notebookPage(d:NotebookDraft,delta:-1|1):NotebookDraft{
  if(delta===1&&!d.answers[d.page].correct)return d;
- return {...d,page:Math.max(0,Math.min(stepIds.length-1,d.page+delta))};
+ return {...d,page:Math.max(0,Math.min(d.answers.length-1,d.page+delta))};
 }
 export function notebookHint(d:NotebookDraft):NotebookDraft{
  return {...d,answers:d.answers.map((a,i)=>i===d.page?{...a,tier:Math.min(5,a.tier+1)}:a)};
