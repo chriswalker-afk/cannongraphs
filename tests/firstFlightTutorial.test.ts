@@ -26,14 +26,14 @@ test('lesson moves through coordinate reading, equation entry, next cannon, real
  let ctx:TutorialContext={intro:'aim',state:createLevelState(5,1,true),plan:createFlightPlan(['A','B']),selected:'A',popupOpen:false};
  const check=(step:ReturnType<typeof tutorialStep>)=>{assert.equal(tutorialStep(ctx),step);return tutorialMessage(step,ctx);};
  check('aim');ctx={...ctx,intro:'coordinates'};const coords=check('coordinates');assert.deepEqual(coords.guides.map(g=>g.point),[{x:1,y:3},{x:4,y:6},{x:8,y:2}]);
- ctx={...ctx,intro:'practice',popupOpen:true};const worked=check('first');assert.match(worked.maths![0],/\(6 − 3\)\/\(4 − 1\) = 1/);assert.match(worked.maths![1],/c = 2/);
+ ctx={...ctx,intro:'practice',popupOpen:true};const worked=check('first');assert.equal(worked.notebook,'worked');assert.match(worked.maths![0],/\(6 − 3\)\/\(4 − 1\) = 1/);assert.match(worked.maths![1],/c = 2/);
  ctx={...ctx,plan:editPlan(ctx.plan,'A',draft('x+2'))};assert.equal(check('next').target,'#next-cannon');
- ctx={...ctx,selected:'B'};check('splat');ctx={...ctx,plan:editPlan(ctx.plan,'B',draft('-2x+14'))};check('launch');
+ ctx={...ctx,selected:'B'};assert.equal(check('splat').notebook,'guided');ctx={...ctx,plan:editPlan(ctx.plan,'B',draft('-2x+14'))};check('launch');
  const launched=ctx.plan,bad=simulateRoute(lesson,snapshotPlan(launched)!);
  ctx={...ctx,state:beginAttempt(ctx.state,bad),popupOpen:false};check('flying');
  ctx={...ctx,state:finishAttempt(ctx.state,ctx.state.active!.id),plan:recordFlightEvidence(ctx.plan,launched,bad)};
  assert.deepEqual(ctx.plan.map(planStatus),['tested','revise']);assert.equal(ctx.state.waiting,5);
- const fix=check('recover');assert.match(fix.maths![0],/\(2 − 6\)\/\(8 − 4\) = -1/);assert.match(fix.maths![1],/c = 10/);
+ const fix=check('recover');assert.equal(fix.notebook,'recovery');assert.match(fix.maths![0],/\(2 − 6\)\/\(8 − 4\) = -1/);assert.match(fix.maths![1],/c = 10/);
  ctx={...ctx,plan:editPlan(ctx.plan,'B',draft('10-x'))};assert.deepEqual(ctx.plan.map(planStatus),['tested','ready']);check('retry');
  const good=simulateRoute(lesson,snapshotPlan(ctx.plan)!);ctx={...ctx,state:beginAttempt(ctx.state,good)};
  ctx={...ctx,state:finishAttempt(ctx.state,ctx.state.active!.id),plan:recordFlightEvidence(ctx.plan,ctx.plan,good)};check('celebrate');

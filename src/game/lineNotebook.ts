@@ -25,7 +25,7 @@ export function lineNotebook(from:Point,to:Point){
  const substitutionAt=(p:Rational)=>row(signed(gradient),times,signed(p),intercept.n<0n?minus:plus,value({n:intercept.n<0n?-intercept.n:intercept.n,d:intercept.d}));
  const pages:CalculationPage[]=[
   {title:'1 · Find the gradient',prompt:'Subtract destination minus start. Divide the rise by the run.',worked:[equality(m,gradientFormula),equality(m,gradientSubstitution),equality(m,value(gradient))],guided:[equality(m,gradientFormula),equality(m,gradientSubstitution),equality(m,unknown())]},
-  {title:'2 · Find the intercept',prompt:'Substitute the starting point, then isolate the constant.',worked:[equality(y,general),equality(value(y1),substitute),equality(c,rearrange),equality(c,value(intercept))],guided:[equality(y,general),equality(c,row(y,minus,m,x)),equality(c,row(value(y1),minus,unknown())),equality(c,unknown())]},
+  {title:'2 · Find the intercept',prompt:'Substitute the starting point, then isolate the constant.',worked:[equality(y,general),equality(value(y1),substitute),equality(c,rearrange),equality(c,value(intercept))],guided:[equality(y,general),equality(c,row(y,minus,m,x)),equality(c,row(value(y1),minus,m,times,signed(x1))),equality(c,unknown())]},
   {title:'3 · Check both points',prompt:'Check that your equation gives both marked heights.',worked:[equality(y,equation(x)),equality(substitutionAt(x1),value(y1)),equality(substitutionAt(x2),value(y2))],guided:[equality(y,row(unknown(),x,plus,unknown())),equality(row(m,operator('×'),signed(x1),plus,c),value(y1)),equality(row(m,operator('×'),signed(x2),plus,c),value(y2))]}
  ];
  return {dx,dy,gradient,intercept,pages};
