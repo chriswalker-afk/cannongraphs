@@ -1210,3 +1210,14 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 /* Fit the worked calculation in the compact portrait reading window. */
 .linear-notebook[data-compact=true] .tutorial-maths{font-size:16px;padding-block:3px}
 .linear-notebook .tutorial-maths:focus-visible{outline:2px solid #99713f;outline-offset:-2px}
+
+.coordinate-bubble,.coordinate-notes{color:#254f69;background:#fffdf3;border:1px solid #6392ae;border-radius:9px;box-shadow:0 2px 7px #183c5028;font-size:13px}
+.coordinate-bubble[hidden],.coordinate-notes[hidden]{display:none}
+.coordinate-bubble{position:absolute;z-index:6;display:grid;gap:4px;padding:5px 8px;text-align:center}
+.coordinate-bubble button{font:inherit;font-weight:650;padding:4px 8px;color:#22554a;background:#e6f2e8;border:1px solid #81a99b;border-radius:5px}
+.coordinate-notes{padding:8px 10px;max-height:35%;overflow:auto}
+.stage>.coordinate-notes{position:absolute;right:7px;top:7px;width:175px;z-index:3}
+.coordinate-notes ul{margin:4px 0 0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+.planning-editor>.coordinate-notes{max-height:5rem;margin-left:auto}
+.planning-editor>.coordinate-bubble{position:static;display:flex;align-items:center;flex-wrap:wrap}
+.planning-editor>.coordinate-bubble[hidden]{display:none}
