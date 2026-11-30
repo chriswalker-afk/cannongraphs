@@ -58,7 +58,12 @@ test.describe('touch constraints and mounted salvage',()=>{
   await openNotebook(page,'B');await page.locator('#linear-note-target').selectOption('exit');
   await page.locator('#linear-note-hint').tap();await page.locator('#linear-note-answer').fill('-8');await page.locator('#linear-note-form button').tap();await expect(page.locator('#linear-note-feedback')).toHaveAttribute('data-correct','true');
   await page.locator('#linear-note-next').tap();await checkAnswer(page,'2');await checkAnswer(page,'8',false);await expect(page.locator('[data-completion-title]')).toHaveText('Chosen point does not match.');
-  await page.setViewportSize({width:844,height:390});await page.locator('#linear-note-return').tap();await expect(page.locator('.anchor-equation')).toHaveText('y = -1/2x^2 + 6x - 8');
+  await page.setViewportSize({width:844,height:390});
+  await expect(page.locator('#linear-notebook')).toHaveAttribute('data-tray-dock','true');
+  await expect(page.locator('#anchor-tray')).toHaveAttribute('inert','');
+  await expect(page.locator('[data-completion-title]')).toHaveText('Chosen point does not match.');
+  await page.locator('#linear-note-return').tap();await expect(page.locator('.anchor-equation')).toHaveText('y = -1/2x^2 + 6x - 8');
+  await expect(page.locator('#anchor-tray')).not.toHaveAttribute('inert','');await expect(page.locator('#anchor-tray')).toBeVisible();
   await page.locator('#popup-done').tap();await page.locator('[data-anchor-part="B"]').tap();await page.locator('[data-mount-id="R"]').tap();
   await openNotebook(page,'B');await expect(page.locator('#linear-note-target')).toHaveValue('');await page.locator('#linear-note-target').selectOption('exit');
   await checkAnswer(page,'-13');await checkAnswer(page,'3');await checkAnswer(page,'3',false);await expect(page.locator('[data-completion-title]')).toHaveText('Chosen point matches!');

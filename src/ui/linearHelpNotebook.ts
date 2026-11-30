@@ -91,6 +91,9 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
  }
  function position(){
   if(!opened)return;
+  // A portrait document may be scrolled to its below-plot notebook. Reset
+  // that scroll before measuring a newly available landscape rail.
+  if(panel.dataset.dock==='below'&&(window.visualViewport?.width??innerWidth)>=780&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
   const graph=options.graphRect();if(!graph)return;
   const stage=main.querySelector('.stage')!.getBoundingClientRect(),v=window.visualViewport;
   const vx=v?.offsetLeft??0,vy=v?.offsetTop??0,vw=v?.width??innerWidth,vh=v?.height??innerHeight;
