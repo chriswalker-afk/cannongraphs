@@ -217,21 +217,11 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   if(!tooltip)return;
   tooltip.replaceChildren();
   const item=inspections.get(hovered??focused??pinned??'');
-  const infoText=item?((policy.coordinates?item.label+' · '+item.detail:item.label)+(statuses.has(item.id)?' · '+statusLabels[statuses.get(item.id)!]:'')):guidance();
-  if(controls.info.textContent!==infoText)controls.info.textContent=infoText;
-  if(!item||hasAnchors)return; // Salvage inspection stays in the dedicated toolbar, not over the graph.
-  const q=plot();let a=t.toScreen(item.point);
-  if(item.bounds){
-   const lo=t.toScreen({x:item.bounds.minX,y:item.bounds.maxY}),hi=t.toScreen({x:item.bounds.maxX,y:item.bounds.minY});
-   const x1=Math.max(q.x,lo.x),x2=Math.min(q.x+q.w,hi.x),y1=Math.max(q.y,lo.y),y2=Math.min(q.y+q.h,hi.y);
-   if(x2<x1||y2<y1)return;a={x:(x1+x2)/2,y:(y1+y2)/2};
-  }else if(a.x<q.x||a.x>q.x+q.w||a.y<q.y||a.y>q.y+q.h)return;
-  const lines=policy.coordinates?(item.lines??[item.detail]):[];
-  const w=Math.min(Math.max(108,...lines.map(line=>line.length*6.7+20),item.label.length*7+20),viewport.width-12),h=26+18*lines.length;
-  const x=Math.max(6,Math.min(viewport.width-w-6,a.x-w/2)),y=Math.max(4,Math.min(viewport.height-h-4,a.y>h+15?a.y-h-13:a.y+16));
-  el('rect',{x,y,width:w,height:h,rx:8,fill:'#fffaf0',stroke:'#315779','stroke-width':1.5},tooltip);
-  el('text',{x:x+w/2,y:y+15,'text-anchor':'middle','font-size':11,fill:'#536579','font-weight':700},tooltip,item.label);
-  lines.forEach((line,i)=>el('text',{x:x+w/2,y:y+33+i*18,'text-anchor':'middle','font-size':Math.min(13,(w-12)/Math.max(1,line.length*.60)),fill:'#203e55','font-weight':700},tooltip,line));
+  const extra=item?.lines?.filter(line=>line!==item.detail)??[];
+  const infoText=item?((policy.coordinates?item.label+' · '+[item.detail,...extra].join(' · '):item.label)+(statuses.has(item.id)?' · '+statusLabels[statuses.get(item.id)!]:'')):guidance();
+  if(controls.info.textContent!==infoText){controls.info.textContent=infoText;controls.info.title=infoText;}
+  // The dedicated, scrollable inspection strip preserves mathematical
+  // detail without placing a tooltip over a muzzle, coordinate or curve.
  }
  function target(g:Element,item:Inspection,isCannon=false,isMount=false){
   inspections.set(item.id,item);

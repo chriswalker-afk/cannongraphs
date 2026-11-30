@@ -48,3 +48,29 @@ test('focus preference is session-local across levels; all tray parts and Ace co
  await expect(page.locator('#focus-view')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#graph-preview')).toBeHidden();
  await page.getByRole('button',{name:'Exit focus view'}).click();await expect(page.locator('#focus-view')).toHaveAttribute('aria-pressed','false');
 });
+
+test('short landscape keeps Flight School and the cannon editor in the rail, with Launch in view',async({page})=>{
+ await page.setViewportSize({width:844,height:390});await enter(page);
+ await page.locator('#tutorial-continue').click();await page.locator('#tutorial-continue').click();
+ await stable(page);const before=await plane(page);
+ await page.locator('.cannon-target[data-inspect="A"]').focus();await page.keyboard.press('Enter');
+ await expect(page.locator('#cannon-popup')).toHaveAttribute('data-rail','true');
+ await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-editor-docked','true');
+ const popup=(await page.locator('#cannon-popup').boundingBox())!,stage=(await page.locator('.stage').boundingBox())!;
+ expect(popup.x).toBeGreaterThanOrEqual(stage.x+stage.width-1);expect(await plane(page)).toEqual(before);
+ await page.locator('#popup-done').click();await expect(page.locator('#tutorial-coach')).toBeVisible();
+ const launch=(await page.locator('#launch').boundingBox())!;expect(launch.y+launch.height).toBeLessThanOrEqual(392);
+ await page.locator('#tutorial-skip').click();await expect(page.locator('#tutorial-coach')).toHaveCount(0);
+});
+test('wide short Salvage tray relocates without resetting placements or equations on resize',async({page})=>{
+ await page.setViewportSize({width:844,height:390});await enter(page,8,11);
+ await expect(page.locator('main')).toHaveAttribute('data-tray-rail','true');
+ await page.locator('[data-anchor-part="B"]').click();await page.locator('[data-mount-id="P"]').focus();await page.keyboard.press('Enter');
+ await expect(page.locator('[data-mount-id="P"]')).toHaveAttribute('data-mount-occupied','B');
+ const text=await page.locator('[data-anchor-part="B"] .anchor-part-equation').textContent();
+ const launch=(await page.locator('#launch').boundingBox())!;expect(launch.y+launch.height).toBeLessThanOrEqual(392);
+ await page.setViewportSize({width:390,height:844});await expect(page.locator('main')).toHaveAttribute('data-tray-rail','false');
+ await expect(page.locator('[data-mount-id="P"]')).toHaveAttribute('data-mount-occupied','B');
+ await expect(page.locator('[data-anchor-part="B"] .anchor-part-equation')).toHaveText(text!);
+ await page.setViewportSize({width:844,height:390});await expect(page.locator('main')).toHaveAttribute('data-tray-rail','true');await expect(page.locator('[data-mount-id="P"]')).toHaveAttribute('data-mount-occupied','B');
+});

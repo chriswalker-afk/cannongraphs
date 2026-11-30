@@ -59,5 +59,21 @@ export function mountGameplayChrome(main:HTMLElement,initialFocus:boolean,onFocu
  window.addEventListener('resize',positionAll);window.addEventListener('scroll',positionAll,true);
  window.visualViewport?.addEventListener('resize',positionAll);window.visualViewport?.addEventListener('scroll',positionAll);
  paint();
- return {destroy(){document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',positionAll);window.removeEventListener('scroll',positionAll,true);window.visualViewport?.removeEventListener('resize',positionAll);window.visualViewport?.removeEventListener('scroll',positionAll);}};
+ let trayCleanup=()=>{};
+ function mountTray(root:HTMLElement,aspect:number){
+  const dock=main.querySelector<HTMLElement>('.planning-editor')!,footer=main.querySelector<HTMLElement>('.planning-footer')!;
+  // Use a side rail only when the remaining width can still fit a useful
+  // equal-scale plot. Wide custom layouts retain the bottom tray.
+  function placeTray(){
+   const w=innerWidth,h=innerHeight,railWidth=Math.min(260,Math.max(225,w*.28));
+   const rail=w>=780&&w-railWidth-16>=aspect*Math.max(210,h-230)+40;
+   if(main.dataset.trayRail===String(rail))return;
+   const active=document.activeElement instanceof HTMLElement&&root.contains(document.activeElement)?document.activeElement:null;
+   if(rail)main.insertBefore(root,footer);else dock.prepend(root);
+   main.dataset.trayRail=String(rail);active?.focus({preventScroll:true});
+  }
+  placeTray();window.addEventListener('resize',placeTray);
+  trayCleanup=()=>window.removeEventListener('resize',placeTray);
+ }
+ return {mountTray,destroy(){trayCleanup();document.removeEventListener('keydown',key);document.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',positionAll);window.removeEventListener('scroll',positionAll,true);window.visualViewport?.removeEventListener('resize',positionAll);window.visualViewport?.removeEventListener('scroll',positionAll);}};
 }

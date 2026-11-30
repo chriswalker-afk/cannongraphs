@@ -181,6 +181,15 @@ function positionPopup(){
  const vx=viewport?.offsetLeft??0,vy=viewport?.offsetTop??0,vw=viewport?.width??innerWidth,vh=viewport?.height??innerHeight;
  const margin=8,left=Math.max(vx+margin,area.left+margin),right=Math.min(vx+vw-margin,area.right-margin);
  const top=Math.max(vy+margin,area.top+margin),bottom=Math.min(vy+vh-margin,area.bottom-margin);
+ const lessonPanel=app.querySelector<HTMLElement>('#tutorial-coach'),lessonBox=lessonPanel?.getBoundingClientRect();
+ const docked=!!lessonBox&&lessonBox.left>=area.right-2&&lessonBox.width>=245&&lessonBox.height>=180;
+ popup.dataset.rail=String(docked);
+ if(lessonPanel){lessonPanel.inert=docked;lessonPanel.dataset.editorDocked=String(docked);}
+ if(docked&&lessonBox){
+  popup.style.width=lessonBox.width+'px';popup.style.height=lessonBox.height+'px';popup.style.maxHeight=lessonBox.height+'px';
+  popup.style.left=lessonBox.left+'px';popup.style.top=lessonBox.top+'px';return;
+ }
+ popup.style.height='';
  const usable=bottom-top,box=usable>=180&&right-left>=220?{left,right,top,bottom}:{left:vx+margin,right:vx+vw-margin,top:vy+margin,bottom:vy+vh-margin};
  const graph=scene.graphRect(),locked=!!getPlanEntry(plan,selected)?.locked;
  popup.dataset.locked=String(locked);
@@ -199,7 +208,9 @@ function chooseCannon(id:string){
  if(!canPlan(state)||!mountedIds().includes(id))return;anchorTray?.clearSelection();if(tutorialReturn)tutorialIntro='practice';selectCannon(id);scene.revealCannon(id);popup.hidden=false;updatePopupHeading();sync();positionPopup();editor.focus();
 }
 function closePopup(returnFocus=false){
- if(popup.hidden)return;popup.hidden=true;scene.setPlanningSelection(selected,canPlan(state),false);
+ if(popup.hidden)return;popup.hidden=true;popup.style.height='';popup.dataset.rail='false';
+ const lessonPanel=app.querySelector<HTMLElement>('#tutorial-coach');if(lessonPanel){lessonPanel.inert=false;lessonPanel.dataset.editorDocked='false';}
+ scene.setPlanningSelection(selected,canPlan(state),false);
  if(returnFocus)scene.focusCannon(selected);refreshCoach();
 }
 previousCannon.addEventListener('click',()=>{const ids=mountedIds(),id=ids[ids.indexOf(selected)-1];if(id)chooseCannon(id);});
@@ -217,7 +228,7 @@ const resolution=app.querySelector<HTMLElement>('#level-resolution')!,heading=ap
 const stars=app.querySelector<HTMLElement>('#resolution-stars')!;
 let state=createLevelState(budget,1,policy.unlimited),feedbackHistory=createFeedbackHistory(),liveGemCount=0;
 const trayRoot=hasAnchors?document.createElement('section'):undefined;
-if(trayRoot){trayRoot.id='anchor-tray';app.querySelector('.planning-editor')!.prepend(trayRoot);}
+if(trayRoot){trayRoot.id='anchor-tray';app.querySelector('.planning-editor')!.prepend(trayRoot);chrome.mountTray(trayRoot,(level.bounds.maxX-level.bounds.minX)/(level.bounds.maxY-level.bounds.minY));}
 const anchorTray=trayRoot?mountAnchorTray(trayRoot,app.querySelector<HTMLElement>('.stage')!,{getLevel:()=>level,editable:()=>canPlan(state),mode,move:moveAnchor,highlight:scene.setAnchorSelection,onSelect:()=>closePopup()}):undefined;
 let completion:ProgressUpdate|undefined,customSubmitted=false,customPassed=false,customResult:ReturnType<typeof customStore.completePlay>;
 let tutorialIntro:TutorialIntro='aim';

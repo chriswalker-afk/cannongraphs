@@ -24,12 +24,13 @@ for(const [key,b] of [...before.entries()].sort(([a],[b])=>a.localeCompare(b))){
  // shrinking the actual equal-scale coordinate plane.
  if(a.scaleX<b.scaleX-.35)errors.push(key+': actual unit scale regressed ('+gain.toFixed(1)+'%)');
  if(a.width>=1024&&a.height>=600&&!key.includes('world-8')&&a.stage.h<a.height*.70-2)errors.push(key+': laptop stage is under 70%');
- if(a.width>=1024&&a.height>=600&&a.footer.y+a.footer.h>a.height+2)errors.push(key+': laptop controls below viewport');
+ if((a.width>=1024&&a.height>=600||a.width===844&&a.height===390)&&a.footer.y+a.footer.h>a.height+2)errors.push(key+': launch controls below viewport');
 }
 for(const [key,a] of after){
  if(!a.focus)continue;
  const normal=after.get(key.replace(/-focus$/,''));
  if(!normal||a.scaleX<normal.scaleX-.35)errors.push(key+': focus view shrank the coordinate plane');
+ if(a.width===844&&a.height===390&&a.footer.y+a.footer.h>a.height+2)errors.push(key+': focus launch controls below viewport');
 }
 if(before.size!==60||after.size!==78)errors.push('Expected 60 baseline and 78 candidate measurements; got '+before.size+' / '+after.size);
 report+='\n## Automated comparison\n'+(errors.length?errors.map(e=>'- FAIL: '+e).join('\n'):'All measured comparison gates passed.')+'\n\nOriginal-resolution graphical inspection is a separate, manual acceptance gate.\n';
