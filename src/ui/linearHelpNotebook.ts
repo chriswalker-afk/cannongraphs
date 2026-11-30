@@ -92,6 +92,7 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   const w=wings[0],width=Math.min(350,w.right-w.left);
   const rail=width>=232&&bottom-top>=190;
   panel.dataset.dock=rail?'wing':'below';
+  panel.dataset.compact='false';
   if(rail){panel.style.left=w.left+'px';panel.style.top=top+'px';panel.style.width=width+'px';panel.style.height=(bottom-top)+'px';}
   else{
    panel.style.left='';panel.style.top='';panel.style.width='';
@@ -99,7 +100,12 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
    // full plot and footer. This keeps the chosen coordinates in view while
    // reading a scrollable page, without shrinking/recentering the graph.
    const space=vh-(main.getBoundingClientRect().bottom-graph.top)-25;
-   panel.style.height=vw<780&&space>=230?Math.min(440,Math.floor(space))+'px':'';
+   // Do not fall back to a tall panel just because this graph leaves less than 230px.
+   // At the accepted portrait viewport the graph and footer must remain in view;
+   // the notebook body scrolls independently between its fixed header and controls.
+   const fit=vw<780&&space>=150?Math.min(440,Math.floor(space)):undefined;
+   panel.style.height=fit===undefined?'':fit+'px';
+   panel.dataset.compact=String(fit!==undefined&&fit<260);
   }
  }
  function show(){

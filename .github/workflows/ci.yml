@@ -161,8 +161,9 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           import {readFile} from 'node:fs/promises';
-          const samples={'1440x900':'quadratic-worked','1366x768':'foundry-checked','1280x720':'salvage-checked','1024x600':'quadratic-checked','844x390':'foundry-worked','390x844':'salvage-worked'};
-          for(const [size,state] of Object.entries(samples)){
+          const sizes=['1440x900','1366x768','1280x720','1024x600','844x390','390x844'];
+          const states=['quadratic-worked','foundry-worked','salvage-worked'];
+          for(const size of sizes)for(const state of states){
             const key=size+'/'+state;
             try {
               const bytes=await readFile('linear-notebook-evidence/after/'+key+'.png');
