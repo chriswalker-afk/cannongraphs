@@ -67,12 +67,22 @@ export function hintFor(calculation:LinearCalculation,index:number,tier:number):
  const lhs=[dx,dy,m,c,y,y][index];
  const formulas=[row(indexed(x,2),minus,indexed(x,1)),row(indexed(y,2),minus,indexed(y,1)),fraction(dy,dx),row(y,minus,m,times,x),row(m,times,x,plus,c),row(m,times,x,plus,c)];
  const substitution=[diff(x2,x1),diff(y2,y1),fraction(value(dyr),signed(dxr)),row(value(y1),minus,signed(mr),times,signed(x1)),row(signed(mr),times,signed(x1),plus,signed(cr)),row(signed(mr),times,signed(x2),plus,signed(cr))];
- const partial=[row(value(x2),plus,signed(rational(-x1.n,x1.d))),row(value(y2),plus,signed(rational(-y1.n,y1.d))),fraction(value(dyr),value(dxr)),row(value(y1),minus,signed(multiply(mr,x1))),row(value(multiply(mr,x1)),plus,signed(cr)),row(value(multiply(mr,x2)),plus,signed(cr))];
+ const quotientNumerator=dyr.n*dxr.d,quotientDenominator=dyr.d*dxr.n;
+ const abs=(v:bigint)=>v<0n?-v:v;
+ let gcd=abs(quotientNumerator),divisor=abs(quotientDenominator);while(divisor){const next=gcd%divisor;gcd=divisor;divisor=next;}
+ const unreducedSign=quotientDenominator<0n?-1n:1n;
+ const simplification=gcd>1n?fraction(row(value(rational(quotientNumerator*unreducedSign)),operator('÷'),value(rational(gcd))),row(value(rational(quotientDenominator*unreducedSign)),operator('÷'),value(rational(gcd)))):fraction(value(rational(quotientNumerator*unreducedSign)),value(rational(quotientDenominator*unreducedSign)));
+ const partial=[row(value(x2),plus,signed(rational(-x1.n,x1.d))),row(value(y2),plus,signed(rational(-y1.n,y1.d))),simplification,row(value(y1),minus,signed(multiply(mr,x1))),row(value(multiply(mr,x1)),plus,signed(cr)),row(value(multiply(mr,x2)),plus,signed(cr))];
  if(tier<=0)return {text:'',maths:[]};
  if(tier===1)return {text:['Which point is the destination? Subtract its start x-coordinate.','Did the height rise or fall from the start?','Which change belongs in the numerator?','What must you subtract from both sides of the straight-line equation?','What is the starting x-coordinate?','What is the destination x-coordinate?'][index],maths:[]};
  const maths=[equality(lhs,formulas[index])];
  if(tier>=3)maths.push(equality(lhs,substitution[index]));
- if(tier>=4)maths.push(equality(lhs,partial[index]),equality(lhs,tier===5?value(expected[index]):unknown()));
+ if(tier>=4){
+  // Don't print a duplicate row when the partial expression is already
+  // exactly the substitution. Leave a blank until the explicit worked step.
+  if(JSON.stringify(partial[index])!==JSON.stringify(substitution[index]))maths.push(equality(lhs,partial[index]));
+  maths.push(equality(lhs,tier===5?value(expected[index]):unknown()));
+ }
  return {text:tier===2?'Use this formula.':tier===3?'Substitute the marked coordinates or your checked values.':tier===4?'Finish this arithmetic yourself.':'Here is the worked step. Enter the result yourself before continuing.',maths};
 }
 export function exactText(r:Rational):string{return String(r.n).replace('-','−')+(r.d===1n?'':'/'+r.d);}

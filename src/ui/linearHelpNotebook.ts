@@ -68,7 +68,14 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   const rail=width>=232&&bottom-top>=190;
   panel.dataset.dock=rail?'wing':'below';
   if(rail){panel.style.left=w.left+'px';panel.style.top=top+'px';panel.style.width=width+'px';panel.style.height=(bottom-top)+'px';}
-  else{panel.style.left='';panel.style.top='';panel.style.width='';panel.style.height='';}
+  else{
+   panel.style.left='';panel.style.top='';panel.style.width='';
+   // On a width-limited portrait plot, use only the space left after the
+   // full plot and footer. This keeps the chosen coordinates in view while
+   // reading a scrollable page, without shrinking/recentering the graph.
+   const space=vh-(main.getBoundingClientRect().bottom-graph.top)-25;
+   panel.style.height=vw<780&&space>=230?Math.min(440,Math.floor(space))+'px':'';
+  }
  }
  function show(){
   if(!available||!source())return;

@@ -1183,3 +1183,7 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .linear-note-nav #linear-note-return{grid-column:1/-1;background:#467467;color:#fff;border-color:#467467}
 @media(min-width:280px){.linear-notebook[data-dock=below] .linear-note-nav{grid-template-columns:auto auto minmax(0,1fr)}.linear-notebook[data-dock=below] #linear-note-return{grid-column:auto}}
 @media(max-height:480px){.linear-notebook-header .navigator-art{width:38px;height:34px}.linear-notebook-header h2{font-size:14px}.linear-notebook[data-dock=wing] .linear-note-nav{grid-template-columns:auto auto minmax(0,1fr)}.linear-notebook[data-dock=wing] #linear-note-return{grid-column:auto;font-size:11px}.linear-notebook[data-dock=wing]{gap:4px;padding:5px}}
+
+.linear-notebook .tutorial-maths{font-size:19px}
+@media(max-height:480px){.linear-notebook .tutorial-maths{font-size:16px}}
+[data-notebook-guided=true] [data-cannon-id-label],[data-notebook-guided=true] [data-exit-id-label]{visibility:hidden}
