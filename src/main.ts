@@ -233,7 +233,7 @@ const anchorTray=trayRoot?mountAnchorTray(trayRoot,app.querySelector<HTMLElement
 let completion:ProgressUpdate|undefined,customSubmitted=false,customPassed=false,customResult:ReturnType<typeof customStore.completePlay>;
 let tutorialIntro:TutorialIntro='aim';
 function leaveTutorial(){if(!tutorialReturn||state.phase==='launching'||state.phase==='celebrating')return;tutorialStore.remember();mountLevel(tutorialReturn.level,tutorialReturn.mode);app.querySelector<HTMLButtonElement>('#level-menu')?.focus();}
-const coach=tutorialReturn?mountFirstFlightTutorial(app.querySelector('main')!,()=>{tutorialIntro=tutorialIntro==='aim'?'coordinates':'practice';sync();if(tutorialIntro==='practice')scene.focusCannon('A');},leaveTutorial,scene.setTutorialGuides):undefined;
+const coach=tutorialReturn?mountFirstFlightTutorial(app.querySelector('main')!,()=>{tutorialIntro=tutorialIntro==='aim'?'coordinates':'practice';sync();if(tutorialIntro==='practice')scene.focusCannon('A');},()=>{if(canPlan(state)){closePopup();tutorialIntro=tutorialIntro==='coordinates'?'aim':'coordinates';sync();}},leaveTutorial,scene.setTutorialGuides):undefined;
 refreshCoach=()=>coach?.update({intro:tutorialIntro,state,plan,selected,popupOpen:!popup.hidden});
 const tutorialHelp=button('tutorial-help');tutorialHelp.hidden=!!tutorialReturn||level.id!=='1-01';tutorialHelp.addEventListener('click',()=>{if(canPlan(state)||isTerminal(state))startLevel(level,mode,true);});
 const recordText=app.querySelector<HTMLElement>('#resolution-record')!,achievementText=app.querySelector<HTMLElement>('#resolution-achievements')!;
