@@ -1204,3 +1204,7 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .anchor-tray[data-notebook-covered=true]{visibility:hidden}
 .linear-notebook[data-tray-dock=true] .linear-note-nav button{min-width:0;white-space:normal}
 @media(max-height:480px){.linear-notebook[data-tray-dock=true] .linear-note-nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr)}}
+
+/* Fit the worked calculation in the compact portrait reading window. */
+.linear-notebook[data-compact=true] .tutorial-maths{font-size:16px;padding-block:3px}
+.linear-notebook .tutorial-maths:focus-visible{outline:2px solid #99713f;outline-offset:-2px}

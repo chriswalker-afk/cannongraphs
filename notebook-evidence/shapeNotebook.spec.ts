@@ -15,7 +15,9 @@ async function capture(page:Page,state:string,initial:{width:number;height:numbe
   const labels=Array.from(document.querySelectorAll('[data-guide-label-box]')).map(n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
   const overlap=Math.max(0,Math.min(g.x+g.w,p.x+p.w)-Math.max(g.x,p.x))*Math.max(0,Math.min(g.y+g.h,p.y+p.h)-Math.max(g.y,p.y));
   const collisions=labels.flatMap((a,i)=>labels.slice(i+1).filter(b=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1)).length;
-  return {graph:g,panel:p,nav,ret,overlap,collisions,labels:labels.length,visibleGraph:g.y>=-1&&g.y+g.h<=innerHeight+1,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,dock:document.querySelector('#linear-notebook')?.getAttribute('data-dock')};
+  const labelOverlap=labels.reduce((n,l)=>n+Math.max(0,Math.min(l.x+l.w,p.x+p.w)-Math.max(l.x,p.x))*Math.max(0,Math.min(l.y+l.h,p.y+p.h)-Math.max(l.y,p.y)),0);
+  const mathOverflow=Array.from(document.querySelectorAll<HTMLElement>('#linear-notebook .tutorial-maths')).filter(n=>n.clientWidth>0).reduce((n,e)=>Math.max(n,e.scrollWidth-e.clientWidth),0);
+  return {graph:g,panel:p,nav,ret,overlap,collisions,labelOverlap,mathOverflow,labels:labels.length,visibleGraph:g.y>=-1&&g.y+g.h<=innerHeight+1,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,dock:document.querySelector('#linear-notebook')?.getAttribute('data-dock')};
  });
  await page.screenshot({path:join(dir,state+'.png'),animations:'disabled'});
  if(metrics.dock==='below')await page.screenshot({path:join(dir,state+'-full.png'),fullPage:true,animations:'disabled'});
@@ -24,7 +26,7 @@ async function capture(page:Page,state:string,initial:{width:number;height:numbe
  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.width+2);
  expect(Math.abs(metrics.graph.w-initial.width)).toBeLessThanOrEqual(1.5);
  expect(Math.abs(metrics.graph.h-initial.height)).toBeLessThanOrEqual(1.5);
- expect(metrics.overlap).toBeLessThan(.5);expect(metrics.collisions).toBe(0);
+ expect(metrics.overlap).toBeLessThan(.5);expect(metrics.collisions).toBe(0);expect(metrics.labelOverlap).toBeLessThan(.5);expect(metrics.mathOverflow).toBeLessThanOrEqual(1);
  expect(metrics.nav.y+metrics.nav.h).toBeLessThanOrEqual(metrics.panel.y+metrics.panel.h+1);
  expect(metrics.ret.y+metrics.ret.h).toBeLessThanOrEqual(metrics.panel.y+metrics.panel.h+1);
  expect(metrics.visibleGraph).toBe(true);

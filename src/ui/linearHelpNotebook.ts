@@ -80,7 +80,7 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
    // Remove maths and accessible names when a target is not selected.
    input.value='';feedback.textContent='';feedback.removeAttribute('data-correct');math.replaceChildren();math.hidden=true;q('[data-hint-text]').textContent='';q('[data-hint-text]').hidden=true;q('[data-note-equation]').replaceChildren();q('[data-note-complete]').hidden=true;q('[data-note-progress]').textContent='';q('[data-note-title]').textContent='';q('[data-note-prompt]').textContent='';q('[data-note-field]').textContent='';
   }
-  guides();
+  guides();position();
  }
  let coveredTray:HTMLElement|undefined,priorTrayInert=false;
  function coverTray(tray?:HTMLElement){
@@ -98,7 +98,12 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   const stage=main.querySelector('.stage')!.getBoundingClientRect(),v=window.visualViewport;
   const vx=v?.offsetLeft??0,vy=v?.offsetTop??0,vw=v?.width??innerWidth,vh=v?.height??innerHeight;
   const left=Math.max(stage.left+5,vx+5),right=Math.min(stage.right-5,vx+vw-5),top=Math.max(stage.top+5,vy+5),bottom=Math.min(stage.bottom-5,vy+vh-5);
-  const wings=[{left,right:Math.min(right,graph.left-28)},{left:Math.max(left,graph.right+18),right}].sort((a,b)=>(b.right-b.left)-(a.right-a.left));
+  // Coordinate callouts may intentionally extend outside the plotted plane.
+  // Reserve their actual painted bounds as well as the axes before docking.
+  const labels=Array.from(main.querySelectorAll('[data-guide-label-box],[data-guide-leader]')).map(n=>n.getBoundingClientRect());
+  const safeLeft=Math.min(graph.left-28,...labels.map(b=>b.left-8));
+  const safeRight=Math.max(graph.right+18,...labels.map(b=>b.right+8));
+  const wings=[{left,right:Math.min(right,safeLeft)},{left:Math.max(left,safeRight),right}].sort((a,b)=>(b.right-b.left)-(a.right-a.left));
   const w=wings[0],width=Math.min(350,w.right-w.left);
   const rail=width>=232&&bottom-top>=190;
   // A wide Salvage layout already has a separate tray rail. Reuse its
@@ -106,9 +111,12 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   // assignments remain untouched and the tray is restored on close.
   const tray=main.dataset.trayRail==='true'?main.querySelector<HTMLElement>(':scope > .anchor-tray'):null;
   const tr=tray?.getBoundingClientRect();
-  const tx=tr?Math.max(tr.left+4,vx+4):0,ty=tr?Math.max(tr.top+4,vy+4):0;
-  const tw=tr?Math.min(tr.right-4,vx+vw-4)-tx:0,th=tr?Math.min(tr.bottom-4,vy+vh-4)-ty:0;
-  const trayRail=!rail&&!!tray&&tx>=graph.right+4&&tw>=210&&th>=190;
+  const trayRight=tr?Math.min(tr.right-4,vx+vw-4):0;
+  // Borrow empty scenery adjacent to the tray to make the calculations
+  // comfortably readable. Never cover the plot or its coordinate callouts.
+  const tx=tr?Math.max(vx+4,safeRight,trayRight-350):0,ty=tr?Math.max(tr.top+4,vy+4):0;
+  const tw=tr?trayRight-tx:0,th=tr?Math.min(tr.bottom-4,vy+vh-4)-ty:0;
+  const trayRail=!rail&&!!tray&&tx<=tr!.left+4&&tw>=210&&th>=190;
   coverTray(trayRail?tray!:undefined);
   panel.dataset.dock=rail||trayRail?'wing':'below';
   panel.dataset.compact='false';panel.dataset.trayDock=String(trayRail);
@@ -125,6 +133,15 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
    const fit=vw<780&&space>=150?Math.min(440,Math.floor(space)):undefined;
    panel.style.height=fit===undefined?'':fit+'px';
    panel.dataset.compact=String(fit!==undefined&&fit<260);
+  }
+  // Preserve the native MathML and use a readable smaller font only when
+  // needed. Long user-entered expressions remain horizontally scrollable.
+  for(const box of Array.from(panel.querySelectorAll<HTMLElement>('.tutorial-maths'))){
+   if(!box.clientWidth)continue;
+   box.style.fontSize='';box.removeAttribute('tabindex');box.removeAttribute('aria-label');
+   let font=parseFloat(getComputedStyle(box).fontSize);
+   while(box.scrollWidth>box.clientWidth+1&&font>14){font=Math.max(14,font-1);box.style.fontSize=font+'px';}
+   if(box.scrollWidth>box.clientWidth+1){box.tabIndex=0;box.setAttribute('aria-label','Mathematical working, scroll horizontally to read');}
   }
  }
  function show(){
@@ -171,7 +188,7 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
  };
  input.oninput=()=>{draft=editNotebookAnswer(draft,input.value);paint();};
  form.onsubmit=e=>{e.preventDefault();const calc=calculation();if(calc){draft=checkNotebookAnswer(draft,calc);paint();}};
- hint.onclick=()=>{draft=notebookHint(draft);paint();(math.hidden?q('[data-hint-text]'):math).scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});};
+ hint.onclick=()=>{draft=notebookHint(draft);paint();(math.hidden?q('[data-hint-text]'):math).scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});if(!math.hidden&&draft.answers[draft.page].tier===5&&panel.dataset.compact==='true')body.scrollTop=body.scrollHeight;};
  const turn=(delta:-1|1)=>{draft=notebookPage(draft,delta);paint();input.focus({preventScroll:true});input.scrollIntoView({block:'nearest',behavior:'instant'});};
  next.onclick=()=>turn(1);back.onclick=()=>turn(-1);
  const keydown=(e:KeyboardEvent)=>{if(opened&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopImmediatePropagation();close(true);}};
