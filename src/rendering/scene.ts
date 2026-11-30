@@ -75,7 +75,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   // Do not duplicate the ordinary ID beside the contextual coordinate label,
   // including additional relay cannons and custom IDs. Restore on close.
   const guided=new Set(tutorialGuides.map(g=>g.id==='Exit'?'exit':g.id));
-  for(const item of svg.querySelectorAll('[data-inspect]')){
+  for(const item of Array.from(svg.querySelectorAll('[data-inspect]'))){
    const id=item.getAttribute('data-inspect');
    if(id&&guided.has(id))item.setAttribute('data-notebook-guided','true');else item.removeAttribute('data-notebook-guided');
   }
@@ -375,7 +375,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   target(g,{id:'exit',label:'Exit',detail:coord(level.exit),point:level.exit});
   // The guide layer is created before cannon/exit targets during redraw.
   const guidedIds=new Set(tutorialGuides.map(g=>g.id==='Exit'?'exit':g.id));
-  for(const item of svg.querySelectorAll('[data-inspect]'))if(guidedIds.has(item.getAttribute('data-inspect')??''))item.setAttribute('data-notebook-guided','true');
+  for(const item of Array.from(svg.querySelectorAll('[data-inspect]')))if(guidedIds.has(item.getAttribute('data-inspect')??''))item.setAttribute('data-notebook-guided','true');
   for(const gem of level.gems??[]){
    const art=renderGem(content,gem,p,scale);gemTargets.set(gem.id,art);
    target(art,{id:gem.id,label:'Optional gem',detail:coord(gem.position),point:gem.position});
