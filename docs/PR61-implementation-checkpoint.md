@@ -1,0 +1,5 @@
+# PR61 implementation checkpoint
+
+Baseline: 612cc6958455c4d0788e3772a224baa49d008067. PR60 accepted checkpoint 7278971720; main CI 46422335718 and Pages deployment 46422335666 both succeeded. Direct public HTTPS verification unavailable from this environment.
+
+The branch adds a pure exact rational engine for leading coefficient, single root, two roots (including repeated), vertex and locked linear/quadratic forms. The notebook requires learner selection, retains five hint tiers and manual equation entry, and clears drafts on geometry/constraint change. Locked shapes derive the constant at the actual muzzle; no route or mount search. Two inherited browser assertions are updated to verify the intended feature expansion (rather than old absence); all other inherited coverage is retained. New unit tests and browser journeys plus original-resolution evidence cases are added. **Not yet accepted**: exact-head CI and original screenshots need review, including all six viewports, before any merge. PR62 is a proposal only; not started.

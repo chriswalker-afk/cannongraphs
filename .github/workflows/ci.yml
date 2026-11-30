@@ -156,6 +156,23 @@ jobs:
         run: NOTEBOOK_EVIDENCE_DIR="$GITHUB_WORKSPACE/linear-notebook-evidence/after" npx playwright test --config playwright.notebook-evidence.config.ts
       - name: Compare notebook evidence
         run: node scripts/compare-notebook-evidence.mjs
+      - name: Original PNG inspection transport
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          const samples={'1440x900':'quadratic-worked','1366x768':'foundry-checked','1280x720':'salvage-checked','1024x600':'quadratic-checked','844x390':'foundry-worked','390x844':'salvage-worked'};
+          for(const [size,state] of Object.entries(samples)){
+            const key=size+'/'+state;
+            try {
+              const bytes=await readFile('linear-notebook-evidence/after/'+key+'.png');
+              const data=bytes.toString('base64');
+              console.log('PNG_BEGIN '+key+' '+bytes.length);
+              for(let i=0;i<data.length;i+=6000)console.log('PNG_CHUNK '+data.slice(i,i+6000));
+              console.log('PNG_END '+key);
+            }catch(err){console.log('PNG_MISSING '+key);}
+          }
+          JS
       - uses: actions/upload-artifact@v4
         if: always()
         with:
