@@ -2,6 +2,7 @@ import './style.css';
 import {firstFlightTutorial} from './levels/firstFlightTutorial';
 import {browserTutorialStore,type TutorialIntro} from './game/firstFlightTutorial';
 import {mountFirstFlightTutorial} from './ui/firstFlightTutorial';
+import {mountLinearHelpNotebook} from './ui/linearHelpNotebook';
 import {mountGameplayChrome} from './ui/gameplayChrome';
 import {worldForLevel,levelPosition,nextLevel,worlds} from './levels/catalog';
 import {browserCustomWorkshopStore,type CustomRun} from './game/customLevels';
@@ -126,7 +127,8 @@ const reducedMotion=()=>reducedOverride,motionButton=button('motion-mode');
 function paintMotion(){const reduced=reducedMotion();app.querySelector('main')!.dataset.motion=reduced?'reduced':'full';motionButton.textContent=reduced?'Motion: reduced':'Motion: full';motionButton.title=reduced?'Enable full flight animations':'Use reduced motion';motionButton.setAttribute('aria-label',motionButton.title);}
 paintMotion();
 let repositionPopup=()=>{},refreshCoach=()=>{};
-const scene=mountScene(app.querySelector<HTMLElement>('.stage')!,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onViewChange:()=>{repositionPopup();refreshCoach();}});
+let linearHelp:ReturnType<typeof mountLinearHelpNotebook>|undefined;
+const scene=mountScene(app.querySelector<HTMLElement>('.stage')!,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onViewChange:()=>{repositionPopup();refreshCoach();linearHelp?.position();}});
 
 const levelMenu=button('level-menu');levelMenu.setAttribute('aria-label',customRun?(customRun.kind==='test'?'Return to Level Workshop':'Return to Custom Levels'):'Choose levels; current level '+position.index+' of '+world.name+'. Leaves this run.');if(anchorDemo){levelMenu.querySelector('span')!.textContent='Salvage';levelMenu.setAttribute('aria-label','Return to Salvage Yard tests');levelMenu.title='Return to Salvage Yard tests';}if(liftDemo){levelMenu.querySelector('span')!.textContent='Foundry';levelMenu.setAttribute('aria-label','Return to Broken Foundry');levelMenu.title='Return to Broken Foundry';}if(customRun){levelMenu.querySelector('span')!.textContent=customRun.kind==='test'?'Workshop':'Custom levels';levelMenu.title=levelMenu.getAttribute('aria-label')!;}
 const editorRoot=app.querySelector<HTMLElement>('#popup-editor')!,popup=app.querySelector<HTMLElement>('#cannon-popup')!,popupTitle=app.querySelector<HTMLElement>('#popup-title')!;
@@ -205,7 +207,7 @@ function updatePopupHeading(){
  popup.style.setProperty('--popup-family',cannonTypes[c.type].color);previousCannon.disabled=index<=0;nextCannon.disabled=index>=ids.length-1;
 }
 function chooseCannon(id:string){
- if(!canPlan(state)||!mountedIds().includes(id))return;anchorTray?.clearSelection();if(tutorialReturn)tutorialIntro='practice';selectCannon(id);scene.revealCannon(id);popup.hidden=false;updatePopupHeading();sync();positionPopup();editor.focus();
+ if(!canPlan(state)||!mountedIds().includes(id))return;linearHelp?.close();anchorTray?.clearSelection();if(tutorialReturn)tutorialIntro='practice';selectCannon(id);scene.revealCannon(id);popup.hidden=false;updatePopupHeading();sync();positionPopup();editor.focus();
 }
 function closePopup(returnFocus=false){
  if(popup.hidden)return;popup.hidden=true;popup.style.height='';popup.dataset.rail='false';
@@ -235,6 +237,7 @@ let tutorialIntro:TutorialIntro='aim';
 function leaveTutorial(){if(!tutorialReturn||state.phase==='launching'||state.phase==='celebrating')return;tutorialStore.remember();mountLevel(tutorialReturn.level,tutorialReturn.mode);app.querySelector<HTMLButtonElement>('#level-menu')?.focus();}
 const coach=tutorialReturn?mountFirstFlightTutorial(app.querySelector('main')!,()=>{tutorialIntro=tutorialIntro==='aim'?'coordinates':'practice';sync();if(tutorialIntro==='practice')scene.focusCannon('A');},()=>{if(canPlan(state)){closePopup();tutorialIntro=tutorialIntro==='coordinates'?'aim':'coordinates';sync();}},leaveTutorial,scene.setTutorialGuides):undefined;
 refreshCoach=()=>coach?.update({intro:tutorialIntro,state,plan,selected,popupOpen:!popup.hidden});
+if(!tutorialReturn&&mode==='cadet')linearHelp=mountLinearHelpNotebook(app.querySelector('main')!,editorRoot,{mode,onOpen:()=>closePopup(),onReturn:chooseCannon,guide:scene.setTutorialGuides,graphRect:scene.graphRect});
 const tutorialHelp=button('tutorial-help');tutorialHelp.hidden=!!tutorialReturn||level.id!=='1-01';tutorialHelp.addEventListener('click',()=>{if(canPlan(state)||isTerminal(state))startLevel(level,mode,true);});
 const recordText=app.querySelector<HTMLElement>('#resolution-record')!,achievementText=app.querySelector<HTMLElement>('#resolution-achievements')!;
 function updateCompletion(){
@@ -275,6 +278,7 @@ function sync(){
  updateCompletion();
  const ready=countReady(plan);
  if(!editable)closePopup();
+ linearHelp?.update(level,selected,editable);
  const readyText=ready+' / '+plan.length+' programmed';if(planReady.textContent!==readyText)planReady.textContent=readyText;
  editCannons.disabled=!editable;scene.setPlanStatuses(plan);scene.setPlanningSelection(selected,editable,!popup.hidden);
  tutorialHelp.disabled=!editable&&!terminal;
@@ -330,7 +334,7 @@ function hideStatus(){status.hidden=true;status.textContent='';delete status.dat
 function reset(keepEquation:boolean){
  const next=restartLevel(state);if(next===state)return;
  state=next;if(tutorialReturn)tutorialIntro='aim';theme();completion=undefined;customSubmitted=false;customPassed=false;customResult=undefined;clearPreview();feedbackHistory=createFeedbackHistory();scene.clearFlight();hideStatus();
- closePopup();if(!keepEquation){memory.clear();level=authoredLevel;scene.setLevelGeometry(level);}
+ linearHelp?.reset();closePopup();if(!keepEquation){memory.clear();level=authoredLevel;scene.setLevelGeometry(level);}
  plan=keepEquation?clearEvidence(plan):freshPlan();selectCannon(level.startId,true);anchorTray?.clearSelection();
  sync();editCannons.focus();
 }
@@ -372,6 +376,6 @@ launchButton.addEventListener('click',()=>{
 });
 sync();
 
-cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);chrome.destroy();anchorTray?.destroy();scene.destroy();};addAudioCleanup();
+cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);linearHelp?.destroy();chrome.destroy();anchorTray?.destroy();scene.destroy();};addAudioCleanup();
 }
 showHome();

@@ -112,6 +112,14 @@ export function parseLinearEquation(input:string):LinearEquation{
  const m=p[1]??ZERO,c=p[0];
  return {gradient:numeric(m),intercept:numeric(c),exactGradient:coefficient(m),exactIntercept:coefficient(c)};
 }
+// Exact scalar input for interactive working. Reject variable/equation syntax
+// even if it could algebraically cancel to a constant.
+export function parseConstantExpression(input:string):RationalCoefficient{
+ if(/[xy=]/i.test(input))throw new EquationError('syntax','Enter a number or constant arithmetic expression.');
+ const p=new Parser(tokenize(input)).parse();
+ if(p.length!==1)throw new EquationError('syntax','Enter a constant.');
+ return coefficient(p[0]);
+}
 export function evaluateLinear(e:LinearEquation,x:number):number{
  const y=e.gradient*x+e.intercept;if(!Number.isFinite(x)||!Number.isFinite(y))throw new RangeError('Non-finite flight coordinate');return y;
 }

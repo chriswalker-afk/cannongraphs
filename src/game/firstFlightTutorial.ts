@@ -15,7 +15,7 @@ export function browserTutorialStore(){try{return createTutorialStore(window.loc
 export type TutorialIntro='aim'|'coordinates'|'practice';
 export type TutorialStep='aim'|'coordinates'|'first'|'next'|'splat'|'launch'|'flying'|'recover'|'retry'|'celebrate'|'finish';
 export interface CoordinateGuide {readonly id:string;readonly point:Point;readonly label:string}
-export interface TutorialVisual {readonly kind:'coordinates'|'triangle'|'markers';readonly showValues?:boolean}
+export interface TutorialVisual {readonly kind:'coordinates'|'triangle'|'markers';readonly showValues?:boolean;readonly deltaX?:string;readonly deltaY?:string}
 const a=lesson.cannons[0].position,b=lesson.cannons[1].position,exit=lesson.exit;
 const guide=(id:string,point:Point):CoordinateGuide=>({id,point,label:id+' ('+point.x+', '+point.y+')'});
 export function lineBetween(from:Point,to:Point){

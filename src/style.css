@@ -1147,3 +1147,43 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 @media(min-height:650px){.game-screen .flight-notebook .tutorial-maths{font-size:19px}.game-screen .navigator-dialogue p{font-size:14px}}
 @media(min-width:780px) and (min-height:650px){.game-screen #tutorial-open-notebook{display:none}}
 @media(max-width:779px){main.game-screen[data-tutorial=true] .navigator-cabin{height:220px;max-height:220px;min-height:220px}.game-screen .cannon-popup[data-rail=true] .popup-nav button{min-height:32px}}
+
+/* PR60 — a real notebook dock, never a solution overlay on the graph. */
+.navigator-help-button{min-height:32px;width:fit-content;padding:5px 9px;font-size:12px;color:#614d2f;background:#f4e9cf;border:1px solid #c5ab7a;border-radius:7px}
+.navigator-help-button[hidden],.linear-notebook[hidden],.linear-notebook [hidden]{display:none!important}
+.linear-notebook{z-index:14;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:7px;border:2px solid #a2875d;border-left:5px solid #987143;border-radius:10px;background:linear-gradient(100deg,#e5cfa5,#f8e9cd 10%,#ecd7b1 96%,#b79765);box-shadow:0 3px 12px #24374645;color:#354b4b;min-width:0;overflow:hidden}
+.linear-notebook[data-dock=wing]{position:fixed;margin:0}
+.linear-notebook[data-dock=below]{position:relative;width:calc(100% - 12px);max-width:560px;height:min(440px,76dvh);margin:6px auto 12px;scroll-margin:5px}
+.linear-notebook-header{display:flex;align-items:center;gap:6px;background:#d9e1c6;border:1px solid #aab39a;border-radius:7px;padding:3px 5px;min-width:0}
+.linear-notebook-header .navigator-art{display:block;width:56px;height:47px}
+.linear-notebook-header h2{font-size:16px;margin:0;color:#365c59;line-height:1.15}
+.linear-notebook-header p{font-size:11px;color:#705b3d}
+.linear-notebook-header button{margin-left:auto;flex-shrink:0;min-width:32px;min-height:32px;background:#f8f0dd;color:#675231;padding:4px;font-size:20px;border:1px solid #b8a580}
+.linear-notebook-body{overflow:auto;min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;scrollbar-gutter:stable}
+.linear-notebook .navigator-dialogue{display:grid;gap:5px;margin-top:6px;padding:7px;flex-shrink:0}
+.linear-notebook p{font-size:12px;line-height:1.35}
+.linear-notebook label{font-size:12px;font-weight:750;color:#345f56}
+.linear-notebook select,.linear-notebook input{font:inherit;font-size:14px;color:#274d59;background:#fffdf7;border:1px solid #abbbad;border-radius:6px;min-height:35px;padding:5px 7px;width:100%;min-width:0}
+.linear-notebook input:focus,.linear-notebook select:focus{outline:2px solid #99713f;outline-offset:1px}
+.linear-notebook #linear-note-availability{color:#72532d;font-size:11px}
+.linear-notebook .flight-notebook{display:grid;gap:6px}
+.linear-note-answer-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;margin-top:4px}
+.linear-notebook button{font-size:12px;font-weight:750;line-height:1.2;padding:6px 8px;min-height:32px;border-radius:6px}
+.linear-notebook button:disabled{opacity:.45}
+.linear-note-answer-row button{background:#467467;color:#fff}
+#linear-note-feedback{min-height:1.35em;color:#9b4937}
+#linear-note-feedback[data-correct=true]{color:#326a52;font-weight:750}
+.linear-note-hints{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.linear-note-hints button{color:#6b4c25;background:#f3e1b6;border:1px solid #c6ae77}
+.linear-note-hints span{font-size:11px;color:#765b38;font-weight:750}
+.linear-notebook .tutorial-maths{display:block;max-width:100%;min-width:0;overflow:auto;padding:5px 3px;background:#fffdf6b3;border-radius:4px;font-size:16px}
+.linear-notebook [data-note-complete]{border-top:1px solid #b9b994;padding-top:7px}
+.linear-note-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:stretch;border-top:1px solid #bfa67e;padding-top:5px}
+.linear-note-nav button{background:#e6e9dd;color:#345f56;border:1px solid #b1c3aa}
+.linear-note-nav #linear-note-return{grid-column:1/-1;background:#467467;color:#fff;border-color:#467467}
+@media(min-width:280px){.linear-notebook[data-dock=below] .linear-note-nav{grid-template-columns:auto auto minmax(0,1fr)}.linear-notebook[data-dock=below] #linear-note-return{grid-column:auto}}
+@media(max-height:480px){.linear-notebook-header .navigator-art{width:38px;height:34px}.linear-notebook-header h2{font-size:14px}.linear-notebook[data-dock=wing] .linear-note-nav{grid-template-columns:auto auto minmax(0,1fr)}.linear-notebook[data-dock=wing] #linear-note-return{grid-column:auto;font-size:11px}.linear-notebook[data-dock=wing]{gap:4px;padding:5px}}
+
+.linear-notebook .tutorial-maths{font-size:19px}
+@media(max-height:480px){.linear-notebook .tutorial-maths{font-size:16px}}
+[data-notebook-guided=true] [data-cannon-id-label],[data-notebook-guided=true] [data-exit-id-label]{visibility:hidden}

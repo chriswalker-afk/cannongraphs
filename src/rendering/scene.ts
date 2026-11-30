@@ -72,6 +72,13 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  function paintTutorialGuides(){
   if(!tutorialLayer)return;tutorialLayer.replaceChildren();
   stage.dataset.tutorialGuided=tutorialGuides.map(g=>g.id).join(' ');
+  // Do not duplicate the ordinary ID beside the contextual coordinate label,
+  // including additional relay cannons and custom IDs. Restore on close.
+  const guided=new Set(tutorialGuides.map(g=>g.id==='Exit'?'exit':g.id));
+  for(const item of Array.from(svg.querySelectorAll('[data-inspect]'))){
+   const id=item.getAttribute('data-inspect');
+   if(id&&guided.has(id))item.setAttribute('data-notebook-guided','true');else item.removeAttribute('data-notebook-guided');
+  }
   const q=plot(),p=t.toScreen,scale=t.scale;
   const colour=(id:string)=>id==='Exit'?'#8b5a12':id==='A'?'#176ca0':'#7a469d';
   const dashed=(d:string,stroke:string)=>{
@@ -87,6 +94,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   // Reserve the complete decorative boarding positions, including the
   // hat and bobbing head of a waiting Pip on a narrow perch.
   for(const slot of waitingCrewSlots(level,controls.budget??level.creatures)){const a=p(slot);occupied.push({x:a.x-.30*scale,y:a.y-.43*scale,w:.60*scale,h:.73*scale});}
+  for(const gem of level.gems??[]){const a=p(gem.position),r=Math.max(8,.23*scale);occupied.push({x:a.x-r,y:a.y-r,w:2*r,h:2*r});}
   for(const o of level.obstacles){const a=p({x:o.bounds.minX,y:o.bounds.maxY}),b=p({x:o.bounds.maxX,y:o.bounds.minY});occupied.push({x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y});}
   const overlap=(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number})=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
   function label(text:string,a:Point,ink:string,kind:string){
@@ -112,8 +120,8 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
    const r=Math.min(10,Math.abs(e.x-s.x)/4,Math.abs(e.y-s.y)/4),sx=Math.sign(s.x-corner.x),sy=Math.sign(e.y-corner.y);
    el('path',{d:'M'+(corner.x+sx*r)+' '+corner.y+' v'+(sy*r)+' h'+(-sx*r),fill:'none',stroke:'#a36b24','stroke-width':1.5},triangle);
    const shown=tutorialVisual.showValues;
-   label('Δx = '+(shown?String(b.x-a.x).replace('-','−'):'?'),{x:(s.x+e.x)/2,y:s.y},'#80551d','run');
-   label('Δy = '+(shown?String(b.y-a.y).replace('-','−'):'?'),{x:e.x,y:(s.y+e.y)/2},'#80551d','rise');
+   label('Δx = '+(tutorialVisual.deltaX??(shown?String(b.x-a.x).replace('-','−'):'?')),{x:(s.x+e.x)/2,y:s.y},'#80551d','run');
+   label('Δy = '+(tutorialVisual.deltaY??(shown?String(b.y-a.y).replace('-','−'):'?')),{x:e.x,y:(s.y+e.y)/2},'#80551d','rise');
   }
   for(const item of tutorialGuides){const a=p(item.point);
    if(a.x<q.x||a.x>q.x+q.w||a.y<q.y||a.y>q.y+q.h)continue;
@@ -365,6 +373,9 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   el('circle',{r:.047,fill:'#fff',stroke:'#7a5a25','stroke-width':.025},g);
   el('text',{x:0,y:-.56,'text-anchor':'middle','font-size':.21,'data-exit-id-label':'','font-weight':800,fill:'#725024',stroke:'#fff5cf','stroke-width':.05,'paint-order':'stroke'},g,'EXIT');
   target(g,{id:'exit',label:'Exit',detail:coord(level.exit),point:level.exit});
+  // The guide layer is created before cannon/exit targets during redraw.
+  const guidedIds=new Set(tutorialGuides.map(g=>g.id==='Exit'?'exit':g.id));
+  for(const item of Array.from(svg.querySelectorAll('[data-inspect]')))if(guidedIds.has(item.getAttribute('data-inspect')??''))item.setAttribute('data-notebook-guided','true');
   for(const gem of level.gems??[]){
    const art=renderGem(content,gem,p,scale);gemTargets.set(gem.id,art);
    target(art,{id:gem.id,label:'Optional gem',detail:coord(gem.position),point:gem.position});
