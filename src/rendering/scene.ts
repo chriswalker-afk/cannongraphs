@@ -112,8 +112,8 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
    const r=Math.min(10,Math.abs(e.x-s.x)/4,Math.abs(e.y-s.y)/4),sx=Math.sign(s.x-corner.x),sy=Math.sign(e.y-corner.y);
    el('path',{d:'M'+(corner.x+sx*r)+' '+corner.y+' v'+(sy*r)+' h'+(-sx*r),fill:'none',stroke:'#a36b24','stroke-width':1.5},triangle);
    const shown=tutorialVisual.showValues;
-   label('Δx = '+(shown?String(b.x-a.x).replace('-','−'):'?'),{x:(s.x+e.x)/2,y:s.y},'#80551d','run');
-   label('Δy = '+(shown?String(b.y-a.y).replace('-','−'):'?'),{x:e.x,y:(s.y+e.y)/2},'#80551d','rise');
+   label('Δx = '+(tutorialVisual.deltaX??(shown?String(b.x-a.x).replace('-','−'):'?')),{x:(s.x+e.x)/2,y:s.y},'#80551d','run');
+   label('Δy = '+(tutorialVisual.deltaY??(shown?String(b.y-a.y).replace('-','−'):'?')),{x:e.x,y:(s.y+e.y)/2},'#80551d','rise');
   }
   for(const item of tutorialGuides){const a=p(item.point);
    if(a.x<q.x||a.x>q.x+q.w||a.y<q.y||a.y>q.y+q.h)continue;
