@@ -1187,3 +1187,24 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .linear-notebook .tutorial-maths{font-size:19px}
 @media(max-height:480px){.linear-notebook .tutorial-maths{font-size:16px}}
 [data-notebook-guided=true] [data-cannon-id-label],[data-notebook-guided=true] [data-exit-id-label]{visibility:hidden}
+
+#quadratic-constraint:not([hidden]),[data-constraint-fields]:not([hidden]),[data-constraint-second-wrap]:not([hidden]),[data-locked-constraint]:not([hidden]){display:grid;gap:5px;min-width:0}
+#quadratic-constraint,[data-locked-constraint]{padding-top:6px;border-top:1px solid #b9b994}
+#quadratic-constraint button[type=submit]{background:#467467;color:white;border:1px solid #467467}
+#quadratic-status{color:#72532d}
+
+/* Compact portrait notebook: keep the graph at its original scale and all navigation reachable. */
+.linear-notebook[data-compact=true]{gap:3px;padding:4px}
+.linear-notebook[data-compact=true] .linear-notebook-header{padding:2px 4px;gap:5px}
+.linear-notebook[data-compact=true] .linear-notebook-header .navigator-art{width:38px;height:34px}
+.linear-notebook[data-compact=true] .linear-notebook-header h2{font-size:14px}
+.linear-notebook[data-compact=true] .linear-note-nav{padding-top:3px;gap:4px}
+
+/* A covered tray keeps its grid allocation, but is inaccessible while the notebook uses its rail. */
+.anchor-tray[data-notebook-covered=true]{visibility:hidden}
+.linear-notebook[data-tray-dock=true] .linear-note-nav button{min-width:0;white-space:normal}
+@media(max-height:480px){.linear-notebook[data-tray-dock=true] .linear-note-nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr)}}
+
+/* Fit the worked calculation in the compact portrait reading window. */
+.linear-notebook[data-compact=true] .tutorial-maths{font-size:16px;padding-block:3px}
+.linear-notebook .tutorial-maths:focus-visible{outline:2px solid #99713f;outline-offset:-2px}
