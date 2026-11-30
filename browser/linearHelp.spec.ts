@@ -47,19 +47,19 @@ test('leftward flight uses signed changes and a genuinely fractional gradient',a
  await checkAnswer(page,'5',false);await expect(page.locator('[data-note-equation] math')).toHaveAttribute('aria-label','y equals minus fraction 1 over 3 end fraction x plus fraction 11 over 3 end fraction');
  await page.locator('#linear-note-return').click();await expect(page.locator('#parameter-boxes [data-parameter="m"]')).toHaveValue('');
 });
-test('moving a Foundry destination invalidates stored notebook; locked mechanism has no notebook',async({page})=>{
+test('moving a Foundry destination invalidates stored notebook; locked mechanism has its own calculation',async({page})=>{
  await enterNotebookLevel(page,7,0);await openNotebook(page);
  const target=page.locator('#linear-note-target');await target.selectOption('B');await page.locator('#linear-note-answer').fill('4');
  await page.locator('#linear-note-return').click();await page.locator('#popup-done').click();
  const lift=page.locator('[data-lift-handle="B"]');await lift.focus();await page.keyboard.press('ArrowUp');
  await openNotebook(page);await expect(target).toHaveValue('');
- await page.locator('#linear-note-return').click();await page.locator('#next-cannon').click();await expect(page.locator('#navigator-help')).toBeHidden();
+ await page.locator('#linear-note-return').click();await page.locator('#next-cannon').click();await expect(page.locator('#navigator-help')).toBeVisible();await page.locator('#navigator-help').click();await expect(page.locator('[data-locked-constraint]')).toBeVisible();await expect(page.locator('#quadratic-constraint')).toBeHidden();
 });
 for(const mode of [1,2])test('Pilot/Ace never mount calculation help — mode '+mode,async({page})=>{
  await enterNotebookLevel(page,1,0,mode);await openCannon(page,'A');await expect(page.locator('#navigator-help')).toHaveCount(0);await expect(page.locator('#linear-notebook')).toHaveCount(0);
 });
-test('quadratic cannon does not expose the straight-line notebook',async({page})=>{
- await enterNotebookLevel(page,3,0);await openCannon(page,'A');await expect(page.locator('#navigator-help')).toBeHidden();await expect(page.locator('#linear-notebook math')).toHaveCount(0);
+test('quadratic cannon requires an explicit constraint rather than exposing straight-line steps',async({page})=>{
+ await enterNotebookLevel(page,3,0);await openCannon(page,'A');await expect(page.locator('#navigator-help')).toBeVisible();await page.locator('#navigator-help').click();await page.locator('#linear-note-target').selectOption('exit');await expect(page.locator('#quadratic-constraint')).toBeVisible();await expect(page.locator('[data-linear-page]')).toBeHidden();await expect(page.locator('#linear-notebook math')).toHaveCount(0);
 });
 test.describe('native touch notebook',()=>{
  test.use({hasTouch:true});

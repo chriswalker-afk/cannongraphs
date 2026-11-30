@@ -1187,3 +1187,8 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .linear-notebook .tutorial-maths{font-size:19px}
 @media(max-height:480px){.linear-notebook .tutorial-maths{font-size:16px}}
 [data-notebook-guided=true] [data-cannon-id-label],[data-notebook-guided=true] [data-exit-id-label]{visibility:hidden}
+
+#quadratic-constraint:not([hidden]),[data-constraint-fields]:not([hidden]),[data-constraint-second-wrap]:not([hidden]),[data-locked-constraint]:not([hidden]){display:grid;gap:5px;min-width:0}
+#quadratic-constraint,[data-locked-constraint]{padding-top:6px;border-top:1px solid #b9b994}
+#quadratic-constraint button[type=submit]{background:#467467;color:white;border:1px solid #467467}
+#quadratic-status{color:#72532d}
