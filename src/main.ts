@@ -2,6 +2,7 @@ import './style.css';
 import {firstFlightTutorial} from './levels/firstFlightTutorial';
 import {browserTutorialStore,type TutorialIntro} from './game/firstFlightTutorial';
 import {mountFirstFlightTutorial} from './ui/firstFlightTutorial';
+import {mountGameplayChrome} from './ui/gameplayChrome';
 import {worldForLevel,levelPosition,nextLevel,worlds} from './levels/catalog';
 import {browserCustomWorkshopStore,type CustomRun} from './game/customLevels';
 import {mountCustomWorkshop} from './ui/customWorkshop';
@@ -55,6 +56,7 @@ let lastLevel:Level|undefined,lastMode:LearningMode='pilot';
 // Full animation is the default on every device. A deliberate reduced-motion
 // choice is retained during this page session, independently of OS settings.
 let reducedOverride=false;
+let focusView=false;
 let worldCategory:WorldCategory='normal';
 function showHome(focusPlay=false){
  cleanup();audio.setTheme('menu');const progress=progressStore.read();cleanup=mountHomeScreen(app,()=>showSelection(),focusPlay,{progress,persisted:progressStore.persisted(),onOpen:showFlightLog,look:lookStore.read(earnedAchievementIds(progress)),onWorkshop:showWorkshop,cannonLook:cannonStore.read(earnedAchievementIds(progress)),onCannonWorkshop:showCannonWorkshop,onLevelWorkshop:showCustomWorkshop,onCustomLibrary:()=>showCustomLibrary(),reducedMotion:reducedOverride});addAudioCleanup();
@@ -118,13 +120,7 @@ app.querySelector<HTMLElement>('#world-label')!.textContent=anchorDemo?'The Salv
 if(tutorialReturn)app.querySelector('main')!.dataset.tutorial='true';
 if(customRun)app.querySelector('main')!.dataset.customTest=customRun.kind;
 app.querySelector<HTMLElement>('#level-objective')!.textContent=modeObjective(mode,level);
- if(hasAnchors){
-  const objective=app.querySelector<HTMLElement>('#level-objective')!,legend=app.querySelector<HTMLElement>('.halo-legend')!;
-  const compact=matchMedia('(max-width:650px), (max-height:620px)').matches;
-  const disclosure=(node:HTMLElement,cls:string,label:string,open:boolean)=>{const d=document.createElement('details');d.className=cls;d.open=open;const s=document.createElement('summary');s.textContent=label;node.before(d);d.append(s,node);return d;};
-  disclosure(objective,'salvage-objective',mode==='ace'?'Objective & coordinates':'Objective',!compact);
-  disclosure(legend,'salvage-status-key','Status key',!compact);
- }
+ const chrome=mountGameplayChrome(app.querySelector<HTMLElement>('main')!,focusView,value=>{focusView=value;});
 const button=(id:string)=>document.querySelector<HTMLButtonElement>('#'+id)!;
 const reducedMotion=()=>reducedOverride,motionButton=button('motion-mode');
 function paintMotion(){const reduced=reducedMotion();app.querySelector('main')!.dataset.motion=reduced?'reduced':'full';motionButton.textContent=reduced?'Motion: reduced':'Motion: full';motionButton.title=reduced?'Enable full flight animations':'Use reduced motion';motionButton.setAttribute('aria-label',motionButton.title);}
@@ -186,7 +182,7 @@ function positionPopup(){
  const margin=8,left=Math.max(vx+margin,area.left+margin),right=Math.min(vx+vw-margin,area.right-margin);
  const top=Math.max(vy+margin,area.top+margin),bottom=Math.min(vy+vh-margin,area.bottom-margin);
  const usable=bottom-top,box=usable>=180&&right-left>=220?{left,right,top,bottom}:{left:vx+margin,right:vx+vw-margin,top:vy+margin,bottom:vy+vh-margin};
- const graph=level.world===7||hasAnchors?scene.graphRect():undefined,locked=!!getPlanEntry(plan,selected)?.locked;
+ const graph=scene.graphRect(),locked=!!getPlanEntry(plan,selected)?.locked;
  popup.dataset.locked=String(locked);
  popup.style.width=(graph?foundryPopupWidth(box,graph,locked):Math.min(locked?302:435,Math.max(180,box.right-box.left)))+'px';
  popup.style.maxHeight=Math.max(120,box.bottom-box.top)+'px';
@@ -365,6 +361,6 @@ launchButton.addEventListener('click',()=>{
 });
 sync();
 
-cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);anchorTray?.destroy();scene.destroy();};addAudioCleanup();
+cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);chrome.destroy();anchorTray?.destroy();scene.destroy();};addAudioCleanup();
 }
 showHome();
