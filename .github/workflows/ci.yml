@@ -92,3 +92,39 @@ jobs:
             graph-first-evidence
             graph-evidence-traces
           retention-days: 14
+
+  tutorial-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 61a1195b42a58f89ee7297b6de0c9fe79b14679f
+          path: baseline-pr58
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Build PR58 baseline
+        working-directory: baseline-pr58
+        run: |
+          test "$(git rev-parse HEAD)" = 61a1195b42a58f89ee7297b6de0c9fe79b14679f
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Capture PR58 tutorial
+        run: GRAPH_BASELINE_DIST="$GITHUB_WORKSPACE/baseline-pr58/dist" TUTORIAL_EVIDENCE_DIR="$GITHUB_WORKSPACE/flight-school-evidence/before" npx playwright test --config playwright.tutorial-evidence.config.ts
+      - name: Capture PR59 tutorial
+        run: TUTORIAL_EVIDENCE_DIR="$GITHUB_WORKSPACE/flight-school-evidence/after" npx playwright test --config playwright.tutorial-evidence.config.ts
+      - name: Compare tutorial graphs
+        run: node scripts/compare-tutorial-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flight-school-original-resolution
+          path: |
+            flight-school-evidence
+            tutorial-evidence-traces
+          retention-days: 14

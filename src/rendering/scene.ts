@@ -5,7 +5,7 @@ import {cannonTypes} from '../game/cannons';
 import {planStatus,type FlightPlan,type PlanStatus} from '../game/flightPlan';
 import {modePolicy,type LearningMode} from '../game/learningModes';
 import type {Level} from '../levels/schema';
-import type {CoordinateGuide} from '../game/firstFlightTutorial';
+import type {CoordinateGuide,TutorialVisual} from '../game/firstFlightTutorial';
 import {BARREL_ANGLE} from '../animations/launch';
 import {attemptSounds,rapidSounds,createSoundCursor} from '../audio/timeline';
 import type {SoundEffect} from '../audio/effects';
@@ -14,7 +14,7 @@ import {routeLegs} from '../engine/simulation/linearRoute';
 import type {AttemptResult} from '../engine/simulation/linearAttempt';
 import {createLaunchVisual} from './launchVisual';
 import {createWaitingCrew} from './waitingCrew';
-import {departingIndex} from '../animations/waitingCrew';
+import {departingIndex,waitingCrewSlots} from '../animations/waitingCrew';
 import type {PipLook} from '../game/pipCosmetics';
 import type {CannonLook} from '../game/cannonCosmetics';
 import {makeRapidSchedule,sampleRapidFire,type RapidSchedule,type RapidCounts} from '../animations/rapidFire';
@@ -68,20 +68,60 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  function setAnchorSelection(id?:string,hover?:string){selectedPart=id;hoverMount=hover;paintAnchorSelection();}
  let statuses=new Map<string,PlanStatus>();
  const statusLabels:Record<PlanStatus,string>={empty:'Unprogrammed',invalid:'Invalid or incomplete equation',ready:'Programmed, not tested',revise:'Failed flight — revise',tested:'Successful flight'};
- let tutorialGuides:readonly CoordinateGuide[]=[],tutorialLayer:Element|undefined;
+ let tutorialGuides:readonly CoordinateGuide[]=[],tutorialVisual:TutorialVisual={kind:'markers'},tutorialLayer:Element|undefined;
  function paintTutorialGuides(){
   if(!tutorialLayer)return;tutorialLayer.replaceChildren();
-  for(const item of tutorialGuides){
-   const a=t.toScreen(item.point),base=t.toScreen({x:item.point.x,y:0}),left=t.toScreen({x:0,y:item.point.y});
-   const colour=item.id==='Exit'?'#8b5a12':item.id==='A'?'#176ca0':'#7a469d';
-   el('path',{d:'M'+left.x+' '+left.y+' H'+a.x+' V'+base.y,fill:'none',stroke:'#fff','stroke-width':4,opacity:.85,'stroke-dasharray':'5 4'},tutorialLayer);
-   el('path',{d:'M'+left.x+' '+left.y+' H'+a.x+' V'+base.y,fill:'none',stroke:colour,'stroke-width':2,'stroke-dasharray':'5 4'},tutorialLayer);
-   el('circle',{cx:a.x,cy:a.y,r:Math.max(5,t.scale*.16),fill:'none',stroke:colour,'stroke-width':2},tutorialLayer);
-   const q=plot(),x=Math.min(q.x+q.w-4,Math.max(q.x+4,a.x+9)),y=Math.min(q.y+q.h-6,Math.max(q.y+14,a.y-18)),end=x+78>q.x+q.w;
-   el('text',{x:end?a.x-8:x,y,'text-anchor':end?'end':'start','font-size':12,'font-weight':850,fill:colour,stroke:'#fffaf0','stroke-width':4,'paint-order':'stroke'},tutorialLayer,item.label);
+  stage.dataset.tutorialGuided=tutorialGuides.map(g=>g.id).join(' ');
+  const q=plot(),p=t.toScreen,scale=t.scale;
+  const colour=(id:string)=>id==='Exit'?'#8b5a12':id==='A'?'#176ca0':'#7a469d';
+  const dashed=(d:string,stroke:string)=>{
+   el('path',{d,fill:'none',stroke:'#fffdf1','stroke-width':4,opacity:.9,'stroke-dasharray':'5 4','stroke-linejoin':'round'},tutorialLayer);
+   el('path',{d,fill:'none',stroke,'stroke-width':2,'stroke-dasharray':'5 4','stroke-linejoin':'round'},tutorialLayer);
+  };
+  if(tutorialVisual.kind==='coordinates')for(const item of tutorialGuides){
+   const a=p(item.point),base=p({x:item.point.x,y:0}),left=p({x:0,y:item.point.y});
+   dashed('M'+left.x+' '+left.y+' H'+a.x+' V'+base.y,colour(item.id));
+  }
+  const occupied:{x:number;y:number;w:number;h:number}[]=level.cannons.map(c=>{const a=p(c.position);return {x:a.x-.95*scale,y:a.y-.65*scale,w:1.45*scale,h:1.45*scale};});
+  const exitPoint=p(level.exit);occupied.push({x:exitPoint.x-.55*scale,y:exitPoint.y-.75*scale,w:1.1*scale,h:1.55*scale});
+  // Reserve the complete decorative boarding positions, including the
+  // hat and bobbing head of a waiting Pip on a narrow perch.
+  for(const slot of waitingCrewSlots(level,controls.budget??level.creatures)){const a=p(slot);occupied.push({x:a.x-.30*scale,y:a.y-.43*scale,w:.60*scale,h:.73*scale});}
+  for(const o of level.obstacles){const a=p({x:o.bounds.minX,y:o.bounds.maxY}),b=p({x:o.bounds.maxX,y:o.bounds.minY});occupied.push({x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y});}
+  const overlap=(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number})=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+  function label(text:string,a:Point,ink:string,kind:string){
+   const size=12,w=Math.max(26,text.length*size*.61+10),h=19,gap=9;
+   const choices=[[a.x+gap,a.y-h-gap],[a.x-w-gap,a.y-h-gap],[a.x+gap,a.y+gap],[a.x-w-gap,a.y+gap],[a.x-w/2,a.y-h-26],[a.x-w/2,a.y+26],[a.x+26,a.y-h/2],[a.x-w-26,a.y-h/2],[a.x-w/2,a.y-h-42],[a.x-w/2,a.y+42],[a.x+42,a.y-h/2],[a.x-w-42,a.y-h/2]];
+   let best={x:q.x,y:q.y,w,h},cost=Infinity;
+   for(const [cx,cy] of choices){
+    const rect={x:Math.max(q.x+2,Math.min(q.x+q.w-w-2,cx)),y:Math.max(q.y+2,Math.min(q.y+q.h-h-2,cy)),w,h};
+    const score=occupied.reduce((n,b)=>n+overlap(rect,b)*20,0)+Math.hypot(rect.x+w/2-a.x,rect.y+h/2-a.y);
+    if(score<cost){cost=score;best=rect;}
+   }
+   occupied.push(best);
+   const lx=Math.max(best.x,Math.min(best.x+w,a.x)),ly=Math.max(best.y,Math.min(best.y+h,a.y));
+   if(kind==='coordinate')el('line',{x1:a.x,y1:a.y,x2:lx,y2:ly,stroke:ink,'stroke-width':1.1,opacity:.8,'data-guide-leader':''},tutorialLayer);
+   el('rect',{x:best.x,y:best.y,width:w,height:h,rx:4,fill:'#fffaf0','fill-opacity':.95,stroke:ink,'stroke-width':.75,'data-guide-label-box':kind},tutorialLayer);
+   el('text',{x:best.x+w/2,y:best.y+13,'text-anchor':'middle','font-size':size,'font-weight':800,fill:ink,'data-guide-label':kind},tutorialLayer,text);
+  }
+  if(tutorialVisual.kind==='triangle'&&tutorialGuides.length===2){
+   const [a,b]=tutorialGuides.map(g=>g.point),s=p(a),e=p(b),corner={x:e.x,y:s.y};
+   const triangle=el('g',{'data-gradient-triangle':'true'},tutorialLayer);
+   el('path',{d:'M'+s.x+' '+s.y+' L'+corner.x+' '+corner.y+' L'+e.x+' '+e.y+' Z',fill:'#e7c873','fill-opacity':.14,stroke:'none'},triangle);
+   dashed('M'+s.x+' '+s.y+' H'+corner.x+' V'+e.y,'#a36b24');
+   const r=Math.min(10,Math.abs(e.x-s.x)/4,Math.abs(e.y-s.y)/4),sx=Math.sign(s.x-corner.x),sy=Math.sign(e.y-corner.y);
+   el('path',{d:'M'+(corner.x+sx*r)+' '+corner.y+' v'+(sy*r)+' h'+(-sx*r),fill:'none',stroke:'#a36b24','stroke-width':1.5},triangle);
+   const shown=tutorialVisual.showValues;
+   label('Δx = '+(shown?String(b.x-a.x).replace('-','−'):'?'),{x:(s.x+e.x)/2,y:s.y},'#80551d','run');
+   label('Δy = '+(shown?String(b.y-a.y).replace('-','−'):'?'),{x:e.x,y:(s.y+e.y)/2},'#80551d','rise');
+  }
+  for(const item of tutorialGuides){const a=p(item.point);
+   if(a.x<q.x||a.x>q.x+q.w||a.y<q.y||a.y>q.y+q.h)continue;
+   el('circle',{cx:a.x,cy:a.y,r:Math.max(5,scale*.16),fill:'none',stroke:colour(item.id),'stroke-width':2},tutorialLayer);
+   label(item.label,a,colour(item.id),'coordinate');
   }
  }
- function setTutorialGuides(guides:readonly CoordinateGuide[]){tutorialGuides=guides;paintTutorialGuides();}
+ function setTutorialGuides(guides:readonly CoordinateGuide[],visual:TutorialVisual={kind:'markers'}){tutorialGuides=guides;tutorialVisual=visual;paintTutorialGuides();}
  let previewPaths:readonly (readonly Point[])[]=[],previewLayer:Element|undefined;
  function paintGraphPreview(){
   if(!previewLayer)return;previewLayer.replaceChildren();
@@ -299,7 +339,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
    if(c.lift||inventoryCannon(level,c.id)?.lockedShape!==undefined)renderBrokenDetails(body,barrel);
    el('circle',{r:.12,fill:'white','fill-opacity':.2,stroke:'#fff','stroke-width':.028},g);
    el('circle',{r:.044,fill:'#fff',stroke:'#203d54','stroke-width':.022},g);
-   el('text',{x:0,y:-.35,'text-anchor':'middle','font-size':.25,'font-weight':800,fill:'#203d54',stroke:'#eaf8f8','stroke-width':.05,'paint-order':'stroke'},g,c.id+(c.direction===-1?' ←':' →'));
+   el('text',{x:0,y:-.35,'text-anchor':'middle','font-size':.25,'data-cannon-id-label':'','font-weight':800,fill:'#203d54',stroke:'#eaf8f8','stroke-width':.05,'paint-order':'stroke'},g,c.id+(c.direction===-1?' ←':' →'));
    target(g,{id:c.id,label:'Cannon '+c.id+' · '+style.label+(c.lift?' · Locked lift':inventoryCannon(level,c.id)?' · Mounted part':''),detail:coord(c.position)+' · fires '+(c.direction===1?'right':'left'),point:c.position},true);
    if(c.lift){
     const grip=liftGrip(scale,c.direction),gw=grip.glyphWidth,gh=grip.glyphHeight;
@@ -323,7 +363,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   el('path',{d:'M-.29 '+EXIT_FOOTPRINT.drop+' V-.05 A.29 .29 0 0 1 .29 -.05 V'+EXIT_FOOTPRINT.drop+'Z',fill:'url(#portal)',stroke:'#b27b29','stroke-width':.025},g);
   el('path',{d:'M-.16 .20 Q-.25 -.09 0 -.15 Q.25 -.13 .14 .10 Q.03 .22 -.05 .08',stroke:'#fff7b8','stroke-width':.04,fill:'none','stroke-linecap':'round'},g);
   el('circle',{r:.047,fill:'#fff',stroke:'#7a5a25','stroke-width':.025},g);
-  el('text',{x:0,y:-.56,'text-anchor':'middle','font-size':.21,'font-weight':800,fill:'#725024',stroke:'#fff5cf','stroke-width':.05,'paint-order':'stroke'},g,'EXIT');
+  el('text',{x:0,y:-.56,'text-anchor':'middle','font-size':.21,'data-exit-id-label':'','font-weight':800,fill:'#725024',stroke:'#fff5cf','stroke-width':.05,'paint-order':'stroke'},g,'EXIT');
   target(g,{id:'exit',label:'Exit',detail:coord(level.exit),point:level.exit});
   for(const gem of level.gems??[]){
    const art=renderGem(content,gem,p,scale);gemTargets.set(gem.id,art);
