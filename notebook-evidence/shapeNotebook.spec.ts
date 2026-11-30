@@ -27,7 +27,7 @@ async function capture(page:Page,state:string,initial:{width:number;height:numbe
  expect(metrics.overlap).toBeLessThan(.5);expect(metrics.collisions).toBe(0);
  expect(metrics.nav.y+metrics.nav.h).toBeLessThanOrEqual(metrics.panel.y+metrics.panel.h+1);
  expect(metrics.ret.y+metrics.ret.h).toBeLessThanOrEqual(metrics.panel.y+metrics.panel.h+1);
- if(v.width===390)expect(metrics.visibleGraph).toBe(true);
+ expect(metrics.visibleGraph).toBe(true);
 }
 async function hint(page:Page){
  for(let i=0;i<5;i++)await page.locator('#linear-note-hint').click();

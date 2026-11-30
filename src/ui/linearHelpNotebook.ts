@@ -82,6 +82,13 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   }
   guides();
  }
+ let coveredTray:HTMLElement|undefined,priorTrayInert=false;
+ function coverTray(tray?:HTMLElement){
+  if(coveredTray===tray)return;
+  if(coveredTray){coveredTray.inert=priorTrayInert;delete coveredTray.dataset.notebookCovered;}
+  coveredTray=tray;
+  if(tray){priorTrayInert=tray.inert;tray.inert=true;tray.dataset.notebookCovered='true';}
+ }
  function position(){
   if(!opened)return;
   const graph=options.graphRect();if(!graph)return;
@@ -91,9 +98,18 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
   const wings=[{left,right:Math.min(right,graph.left-28)},{left:Math.max(left,graph.right+18),right}].sort((a,b)=>(b.right-b.left)-(a.right-a.left));
   const w=wings[0],width=Math.min(350,w.right-w.left);
   const rail=width>=232&&bottom-top>=190;
-  panel.dataset.dock=rail?'wing':'below';
-  panel.dataset.compact='false';
-  if(rail){panel.style.left=w.left+'px';panel.style.top=top+'px';panel.style.width=width+'px';panel.style.height=(bottom-top)+'px';}
+  // A wide Salvage layout already has a separate tray rail. Reuse its
+  // space rather than scrolling the graph offscreen; the layout and mount
+  // assignments remain untouched and the tray is restored on close.
+  const tray=main.dataset.trayRail==='true'?main.querySelector<HTMLElement>(':scope > .anchor-tray'):null;
+  const tr=tray?.getBoundingClientRect();
+  const tx=tr?Math.max(tr.left+4,vx+4):0,ty=tr?Math.max(tr.top+4,vy+4):0;
+  const tw=tr?Math.min(tr.right-4,vx+vw-4)-tx:0,th=tr?Math.min(tr.bottom-4,vy+vh-4)-ty:0;
+  const trayRail=!rail&&!!tray&&tx>=graph.right+4&&tw>=210&&th>=190;
+  coverTray(trayRail?tray!:undefined);
+  panel.dataset.dock=rail||trayRail?'wing':'below';
+  panel.dataset.compact='false';panel.dataset.trayDock=String(trayRail);
+  if(rail||trayRail){panel.style.left=(trayRail?tx:w.left)+'px';panel.style.top=(trayRail?ty:top)+'px';panel.style.width=(trayRail?tw:width)+'px';panel.style.height=(trayRail?th:bottom-top)+'px';}
   else{
    panel.style.left='';panel.style.top='';panel.style.width='';
    // On a width-limited portrait plot, use only the space left after the
@@ -118,7 +134,7 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
  }
  function close(returnToEditor=false){
   if(!opened)return;
-  opened=false;panel.hidden=true;button.setAttribute('aria-expanded','false');options.guide([],{kind:'markers'});math.replaceChildren();q('[data-note-equation]').replaceChildren();q('[data-locked-math]').replaceChildren();q('[data-completion-title]').textContent='Both points checked!';q('[data-hint-text]').textContent='';
+  opened=false;coverTray();panel.hidden=true;button.setAttribute('aria-expanded','false');options.guide([],{kind:'markers'});math.replaceChildren();q('[data-note-equation]').replaceChildren();q('[data-locked-math]').replaceChildren();q('[data-completion-title]').textContent='Both points checked!';q('[data-hint-text]').textContent='';
   if(returnToEditor){window.scrollTo({top:0,behavior:'instant'});options.onReturn(sourceId);}
  }
  function update(nextLevel:Level,id:string,editable:boolean){

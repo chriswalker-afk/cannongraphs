@@ -1199,3 +1199,8 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .linear-notebook[data-compact=true] .linear-notebook-header .navigator-art{width:38px;height:34px}
 .linear-notebook[data-compact=true] .linear-notebook-header h2{font-size:14px}
 .linear-notebook[data-compact=true] .linear-note-nav{padding-top:3px;gap:4px}
+
+/* A covered tray keeps its grid allocation, but is inaccessible while the notebook uses its rail. */
+.anchor-tray[data-notebook-covered=true]{visibility:hidden}
+.linear-notebook[data-tray-dock=true] .linear-note-nav button{min-width:0;white-space:normal}
+@media(max-height:480px){.linear-notebook[data-tray-dock=true] .linear-note-nav{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr)}}
