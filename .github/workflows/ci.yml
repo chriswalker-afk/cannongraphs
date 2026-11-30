@@ -128,3 +128,39 @@ jobs:
             flight-school-evidence
             tutorial-evidence-traces
           retention-days: 14
+
+  notebook-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 235dff14a755627cb7e8ebc6918345a81c680d2f
+          path: baseline-pr59
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Build PR59 baseline
+        working-directory: baseline-pr59
+        run: |
+          test "$(git rev-parse HEAD)" = 235dff14a755627cb7e8ebc6918345a81c680d2f
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Capture PR59 baseline
+        run: GRAPH_BASELINE_DIST="$GITHUB_WORKSPACE/baseline-pr59/dist" NOTEBOOK_EVIDENCE_DIR="$GITHUB_WORKSPACE/linear-notebook-evidence/before" npx playwright test --config playwright.notebook-evidence.config.ts
+      - name: Capture PR60 notebook
+        run: NOTEBOOK_EVIDENCE_DIR="$GITHUB_WORKSPACE/linear-notebook-evidence/after" npx playwright test --config playwright.notebook-evidence.config.ts
+      - name: Compare notebook evidence
+        run: node scripts/compare-notebook-evidence.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linear-notebook-original-resolution
+          path: |
+            linear-notebook-evidence
+            notebook-evidence-traces
+          retention-days: 14

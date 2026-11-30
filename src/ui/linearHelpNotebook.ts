@@ -9,7 +9,7 @@ interface Options{
  readonly onOpen:()=>void;
  readonly onReturn:(id:string)=>void;
  readonly guide:(items:readonly CoordinateGuide[],visual:TutorialVisual)=>void;
- readonly graphRect:()=>{left:number;right:number;top:number;bottom:number};
+ readonly graphRect:()=>{left:number;right:number;top:number;bottom:number}|undefined;
 }
 export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,options:Options){
  const button=document.createElement('button');button.type='button';button.id='navigator-help';button.className='navigator-help-button';button.hidden=true;
@@ -59,7 +59,8 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
  }
  function position(){
   if(!opened)return;
-  const graph=options.graphRect(),stage=main.querySelector('.stage')!.getBoundingClientRect(),v=window.visualViewport;
+  const graph=options.graphRect();if(!graph)return;
+  const stage=main.querySelector('.stage')!.getBoundingClientRect(),v=window.visualViewport;
   const vx=v?.offsetLeft??0,vy=v?.offsetTop??0,vw=v?.width??innerWidth,vh=v?.height??innerHeight;
   const left=Math.max(stage.left+5,vx+5),right=Math.min(stage.right-5,vx+vw-5),top=Math.max(stage.top+5,vy+5),bottom=Math.min(stage.bottom-5,vy+vh-5);
   const wings=[{left,right:Math.min(right,graph.left-28)},{left:Math.max(left,graph.right+18),right}].sort((a,b)=>(b.right-b.left)-(a.right-a.left));
@@ -93,10 +94,10 @@ export function mountLinearHelpNotebook(main:HTMLElement,editorRoot:HTMLElement,
  function reset(){close();draft=newNotebookDraft();key='';}
  button.setAttribute('aria-expanded','false');button.onclick=show;
  q('#linear-note-close').onclick=()=>close(true);q('#linear-note-return').onclick=()=>close(true);
- target.onchange=()=>{const chosen=destinations.find(d=>d.id===target.value&&!d.unavailable);draft=newNotebookDraft(chosen?.id??'');body.scrollTop=0;paint();position();};
+ target.onchange=()=>{const chosen=destinations.find(d=>d.id===target.value&&!d.unavailable);draft=newNotebookDraft(chosen?.id??'');body.scrollTop=0;paint();position();if(chosen){input.focus({preventScroll:true});input.scrollIntoView({block:'nearest',behavior:'instant'});}};
  input.oninput=()=>{draft=editNotebookAnswer(draft,input.value);paint();};
  form.onsubmit=e=>{e.preventDefault();const calc=calculation();if(calc){draft=checkNotebookAnswer(draft,calc);paint();}};
- hint.onclick=()=>{draft=notebookHint(draft);paint();q('[data-hint-label]').scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});};
+ hint.onclick=()=>{draft=notebookHint(draft);paint();(math.hidden?q('[data-hint-text]'):math).scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});};
  const turn=(delta:-1|1)=>{draft=notebookPage(draft,delta);paint();input.focus({preventScroll:true});input.scrollIntoView({block:'nearest',behavior:'instant'});};
  next.onclick=()=>turn(1);back.onclick=()=>turn(-1);
  const keydown=(e:KeyboardEvent)=>{if(opened&&e.key==='Escape'&&!e.defaultPrevented){e.preventDefault();e.stopImmediatePropagation();close(true);}};
