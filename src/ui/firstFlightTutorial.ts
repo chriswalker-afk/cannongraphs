@@ -3,7 +3,8 @@ export function mountFirstFlightTutorial(main:HTMLElement,advanceIntro:()=>void,
  const panel=document.createElement('section');panel.className='tutorial-coach';panel.id='tutorial-coach';panel.setAttribute('aria-label','Flight school tutorial');
  panel.innerHTML='<div class="tutorial-coach-copy" aria-live="polite" aria-atomic="true"><div class="tutorial-kicker" id="tutorial-step"></div><h2 id="tutorial-title"></h2><p id="tutorial-text"></p><div id="tutorial-maths" class="tutorial-maths" hidden></div></div><div class="tutorial-actions"><button id="tutorial-continue" type="button" hidden></button><button id="tutorial-skip" type="button">Skip tutorial →</button></div>';
  main.querySelector('.stage')!.before(panel);
- const tip=document.createElement('p');tip.className='tutorial-popup-tip';tip.id='tutorial-popup-tip';tip.hidden=true;main.querySelector('#popup-editor')!.before(tip);
+ const tip=document.createElement('p');tip.className='tutorial-popup-tip';tip.id='tutorial-popup-tip';tip.hidden=true;
+ const editor=main.querySelector('#popup-editor')!,body=document.createElement('div');body.className='tutorial-editor-body';editor.before(body);body.append(tip,editor);
  const get=<T extends HTMLElement=HTMLElement>(id:string)=>panel.querySelector<T>('#'+id)!;
  const next=get<HTMLButtonElement>('tutorial-continue'),skipButton=get<HTMLButtonElement>('tutorial-skip'),maths=get('tutorial-maths');
  next.addEventListener('click',advanceIntro);skipButton.addEventListener('click',skip);

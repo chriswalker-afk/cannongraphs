@@ -56,7 +56,8 @@ test('short landscape keeps Flight School and the cannon editor in the rail, wit
  await page.locator('.cannon-target[data-inspect="A"]').focus();await page.keyboard.press('Enter');
  await expect(page.locator('#cannon-popup')).toHaveAttribute('data-rail','true');
  await expect(page.locator('#tutorial-coach')).toHaveAttribute('data-editor-docked','true');
- const popup=(await page.locator('#cannon-popup').boundingBox())!,stage=(await page.locator('.stage').boundingBox())!;
+ const popup=(await page.locator('#cannon-popup').boundingBox())!,stage=(await page.locator('.stage').boundingBox())!,done=(await page.locator('#popup-done').boundingBox())!;
+ expect(done.y+done.height).toBeLessThanOrEqual(popup.y+popup.height+1);
  expect(popup.x).toBeGreaterThanOrEqual(stage.x+stage.width-1);expect(await plane(page)).toEqual(before);
  await page.locator('#popup-done').click();await expect(page.locator('#tutorial-coach')).toBeVisible();
  const launch=(await page.locator('#launch').boundingBox())!;expect(launch.y+launch.height).toBeLessThanOrEqual(392);

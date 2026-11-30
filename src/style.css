@@ -1059,3 +1059,24 @@ main.game-screen[data-tray-rail=true] .anchor-instructions{flex-basis:auto;line-
  main.game-screen[data-tray-rail=true] .anchor-part-copy{font-size:11px;line-height:1.1}
  main.game-screen[data-tray-rail=true] .anchor-tray-actions button{min-height:27px;padding:3px 5px}
 }
+
+/* Keep the inspection viewport stable even for long terrain descriptions.
+   The original mobile inspection-size regression remains unchanged. */
+main.game-screen .toolbar #inspect-info,
+main.game-screen[data-has-anchors=true] .toolbar #inspect-info,
+main.game-screen[data-focus-view=true]:not([data-tutorial=true]) #inspect-info{block-size:2.5em;min-height:2.5em;max-height:2.5em;overflow:auto}
+main.game-screen #inspect-info:focus-visible{outline:2px solid #ad762e;outline-offset:1px;border-radius:3px}
+@media(min-width:1160px){
+ main.game-screen[data-tray-rail=true][data-focus-view=true]:not([data-tutorial=true])>.toolbar #inspect-info{flex:1 1 175px;block-size:2.5em}
+}
+.game-screen .tutorial-editor-body{display:grid;gap:6px;min-width:0}
+.game-screen .cannon-popup[data-rail=true]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch;overflow:hidden}
+.game-screen .cannon-popup[data-rail=true] .tutorial-editor-body{min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start;scrollbar-width:thin;scrollbar-gutter:stable}
+.game-screen .cannon-popup[data-rail=true] .popup-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px;align-items:stretch}
+.game-screen .cannon-popup[data-rail=true] .popup-nav button{white-space:normal;padding:5px 3px;min-height:32px;line-height:1.2}
+.game-screen .cannon-popup[data-rail=true] .popup-nav #popup-done{margin-left:0;padding-inline:7px}
+@media(min-width:780px){
+ main.game-screen[data-tutorial=true] .tutorial-coach{overflow:hidden}
+ main.game-screen[data-tutorial=true] .tutorial-coach-copy{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;scrollbar-width:thin;scrollbar-gutter:stable}
+ main.game-screen[data-tutorial=true] .tutorial-actions{flex:0 0 auto;width:100%}
+}
