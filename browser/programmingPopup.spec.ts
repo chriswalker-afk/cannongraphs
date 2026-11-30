@@ -77,3 +77,22 @@ test('form drafts survive switching cannons and only the active equation counts 
  await expect(status(page,'A')).toHaveAttribute('data-status','invalid');await expect(page.locator('#plan-ready')).toHaveText('1 / 2 programmed');
  await page.locator('#next-cannon').click();await expect(page.locator('[data-form-id="point-slope"]')).toHaveAttribute('aria-pressed','true');await expect(field(page,'m')).toHaveValue('1/2');
 });
+
+test('dragging the equation editor preserves the draft and keeps the panel on screen',async({page})=>{
+ await enter(page,1,4);
+ await openCannon(page,'A');
+ await field(page,'m').fill('3');
+ const title=page.locator('#popup-title'),popup=page.locator('#cannon-popup');
+ const start=(await title.boundingBox())!;
+ await page.mouse.move(start.x+8,start.y+8);
+ await page.mouse.down();
+ await page.mouse.move(12,12,{steps:6});
+ await page.mouse.up();
+ await expect.poll(async()=>(await popup.boundingBox())!.x).toBeLessThan(12);
+ await expect.poll(async()=>(await popup.boundingBox())!.y).toBeLessThan(12);
+ await title.press('ArrowRight');
+ await expect.poll(async()=>(await popup.boundingBox())!.x).toBeGreaterThanOrEqual(16);
+ await expect(field(page,'m')).toHaveValue('3');
+ await page.locator('#popup-done').click();
+ await expect(popup).toBeHidden();
+});

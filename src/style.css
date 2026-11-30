@@ -388,7 +388,9 @@ main.home-screen{height:auto;min-height:100dvh;grid-template-rows:auto minmax(15
 .game-screen .cannon-popup[hidden],.cannon-popup [hidden]{display:none!important}
 .cannon-popup{position:fixed;z-index:12;display:grid;gap:10px;width:min(435px,calc(100vw - 16px));padding:12px;border:1px solid #a2b9c3;border-top:4px solid var(--popup-family,#2583ca);border-radius:13px;background:#fffdf5;color:#263f52;box-shadow:0 5px 25px #203b5260;overflow:auto;overscroll-behavior:contain}
 .popup-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.popup-heading h2{font-size:16px;color:#234d78;margin:0;line-height:1.25}
+.popup-heading h2::before{content:"⠿";margin-right:.4em;color:#557382}
+.popup-heading h2:active{cursor:grabbing}
+.popup-heading h2{flex:1;padding-block:4px;cursor:grab;touch-action:none;user-select:none;font-size:16px;color:#234d78;margin:0;line-height:1.25}
 #popup-close{background:#e4edf2;color:#315779;padding:3px 10px;font-size:21px;line-height:1.2}
 #popup-editor{display:grid;gap:7px;min-width:0}
 .parameter-options{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
