@@ -204,7 +204,7 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
   // deliberately reserves generous axis/padding space and does not depend
   // on the width of the already-docked stage (avoids layout feedback).
   const stage=main.querySelector<HTMLElement>('.stage')!;
-  const railWidth=Math.max(276,Math.min(340,width*.24));
+  const railWidth=Math.max(height<=650?300:276,Math.min(340,width*.24));
   const laptopFit=!tray&&width>=1000&&main.clientWidth-railWidth-18>=options.plotAspect*Math.max(0,stage.clientHeight-44)+80;
   const rail=!expanded&&main.dataset.tutorial!=='true'&&height>=560&&(tray?width>=1350:width>=1120||laptopFit);
   const focused=panel.contains(document.activeElement)?document.activeElement as HTMLElement:undefined;

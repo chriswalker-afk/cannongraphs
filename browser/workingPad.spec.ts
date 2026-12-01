@@ -22,6 +22,13 @@ async function evidence(page:Page,info:TestInfo,state:string){
  const png=await page.screenshot({path,animations:'disabled'});
  await info.attach(state,{body:png,contentType:'image/png'});
 }
+async function visibleWorking(page:Page){
+ await expect.poll(()=>page.evaluate(()=>{
+  const panel=document.querySelector('#pilot-working-pad')!.getBoundingClientRect(),paper=document.querySelector('.pad-rows')!.getBoundingClientRect();
+  const contained=(el:Element|null,outer:DOMRect)=>{if(!el)return false;const r=el.getBoundingClientRect();return r.top>=outer.top-1&&r.bottom<=outer.bottom+1&&r.left>=outer.left-1&&r.right<=outer.right+1;};
+  return contained(document.querySelector('.pad-rows mfrac'),paper)&&contained(document.querySelector('[data-working-input]'),paper)&&contained(document.querySelector('#working-pad-clear'),panel)&&contained(document.querySelector('.pad-storage-status'),panel);
+ })).toBe(true);
+}
 async function noIntersection(page:Page,a:string,b:string){
  const one=await page.locator(a).boundingBox(),two=await page.locator(b).boundingBox();expect(one).not.toBeNull();expect(two).not.toBeNull();
  expect(Math.max(0,Math.min(one!.x+one!.width,two!.x+two!.width)-Math.max(one!.x,two!.x))*Math.max(0,Math.min(one!.y+one!.height,two!.y+two!.height)-Math.max(one!.y,two!.y))).toBeLessThanOrEqual(1);
@@ -57,6 +64,7 @@ for(const size of sizes){
   await evidence(page,info,'empty');
   await input(page).fill('a = frac(9-4,5)');await input(page).press('Enter');await input(page).fill('y = x^2 + sqrt(9)');
   await expect(pad(page).locator('mfrac')).toHaveCount(1);await expect(pad(page).locator('msup')).toHaveCount(1);await expect(pad(page).locator('msqrt')).toHaveCount(1);
+  if(size.width===1024)await visibleWorking(page);
   await evidence(page,info,'quadratic');
   await page.locator('#working-pad-expand').click();await expect(pad(page)).toHaveAttribute('data-dock','sheet');await expect(input(page)).toHaveValue('y = x^2 + sqrt(9)');
   await evidence(page,info,'expanded');
@@ -75,7 +83,7 @@ for(const size of sizes){
  test('working pad Foundry and Salvage evidence '+size.width+'x'+size.height,async({page},info)=>{
   await page.setViewportSize(size);await enterNotebookLevel(page,1,3,1);
   await open(page);await input(page).fill('m = frac(6-2,5-1) = 1');await input(page).press('Enter');await input(page).fill('c = 2 - 1 = 1');await input(page).press('Enter');await input(page).fill('y = x + 1');
-  await expect(pad(page).locator('mfrac')).toHaveCount(1);await evidence(page,info,'linear');await close(page);
+  await expect(pad(page).locator('mfrac')).toHaveCount(1);if(size.width===1024)await visibleWorking(page);await evidence(page,info,'linear');await close(page);
   await enterNotebookLevel(page,7,0,0);
   const pips=await page.locator('#pip-queue').innerText();await open(page);await input(page).fill('c = 2 - 3');await input(page).press('Enter');await input(page).fill('# platform height');
   await evidence(page,info,'foundry');await close(page);await expect(page.locator('#pip-queue')).toHaveText(pips);

@@ -1313,3 +1313,29 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
    docked. Removing a duplicate footer list prevents graph resize feedback. */
 .game-screen[data-pad-dock=rail] .coordinate-notes{display:none!important}
 .game-screen .program-summary .working-pad-toggle[aria-expanded=true]{background:#83613d;color:#fffdf5;border-color:#6d4d2d}
+
+/* Short desktop rail: dedicate height to the actual calculations, not
+   wrapped toolbar buttons. Long notebooks still scroll within the paper. */
+@media(min-width:1000px) and (max-height:650px) and (min-height:560px){
+ main.game-screen[data-pad-dock=rail]:not([data-tray-rail=true]){--pilot-rail-width:clamp(300px,24vw,340px);grid-template-columns:minmax(0,1fr) var(--pilot-rail-width)}
+ main.game-screen[data-pad-dock=rail][data-pad-side=left]:not([data-tray-rail=true]){grid-template-columns:var(--pilot-rail-width) minmax(0,1fr)}
+ main.game-screen[data-pad-dock=rail][data-focus-view=true]:not([data-tray-rail=true]){grid-template-columns:minmax(0,1fr) minmax(0,.83fr) var(--pilot-rail-width)}
+ main.game-screen[data-pad-dock=rail][data-focus-view=true][data-pad-side=left]:not([data-tray-rail=true]){grid-template-columns:var(--pilot-rail-width) minmax(0,1fr) minmax(0,.83fr)}
+ .pilot-pad[data-dock=rail]{gap:4px;padding:6px 7px 6px 11px}
+ .pilot-pad[data-dock=rail] .pad-header{gap:2px;padding-bottom:4px}
+ .pilot-pad[data-dock=rail] .pad-title{font-size:16px}
+ .pilot-pad[data-dock=rail] .pad-subtitle{font-size:10px;margin-top:1px}
+ .pilot-pad[data-dock=rail] .pad-header-actions{gap:3px}
+ .pilot-pad[data-dock=rail] .pad-header-actions .pad-button{font-size:11px;min-height:27px;padding:3px 6px}
+ .pilot-pad[data-dock=rail] #working-pad-close{font-size:19px;width:29px}
+ .pilot-pad[data-dock=rail] .pad-page-bar .pad-button,.pilot-pad[data-dock=rail] .pad-page-select{min-height:29px;padding:4px 6px}
+ .pilot-pad[data-dock=rail] .pad-paper{min-height:174px;gap:3px}
+ .pilot-pad[data-dock=rail] .pad-paper .pad-rows{min-height:160px}
+ .pilot-pad[data-dock=rail] .pad-tools{gap:3px}
+ .pilot-pad[data-dock=rail] .pad-math-tools{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+ .pilot-pad[data-dock=rail] .pad-math-tools .pad-button{min-width:0;min-height:29px;padding:3px;font-size:15px}
+ .pilot-pad[data-dock=rail] .pad-controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding-top:4px}
+ .pilot-pad[data-dock=rail] .pad-controls .pad-button{min-width:0;min-height:30px;padding:3px 2px;font-size:10px;white-space:normal}
+ .pilot-pad[data-dock=rail] .pad-line{padding:3px 5px}
+ .pilot-pad[data-dock=rail] .pad-storage-status{line-height:1.2}
+}
