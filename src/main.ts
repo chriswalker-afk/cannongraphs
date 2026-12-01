@@ -1,4 +1,6 @@
 import './style.css';
+import {browserWorkingPadStore,workingScope} from './game/workingPad';
+import {mountWorkingPad} from './ui/workingPad';
 import {firstFlightTutorial} from './levels/firstFlightTutorial';
 import {browserTutorialStore,type TutorialIntro} from './game/firstFlightTutorial';
 import {mountFirstFlightTutorial} from './ui/firstFlightTutorial';
@@ -49,6 +51,7 @@ import {createAudioSettingsDialog} from './ui/audioSettings';
 import type {MusicTheme} from './audio/music';
 const app=document.querySelector<HTMLDivElement>('#app')!,progressStore=browserProgressStore(),lookStore=browserPipLookStore(),cannonStore=browserCannonLookStore();
 const audio=browserAudioPlayback(),audioDialog=createAudioSettingsDialog(audio),tutorialStore=browserTutorialStore(),customStore=browserCustomWorkshopStore();
+const workingStore=browserWorkingPadStore();
 let cleanup:()=>void=()=>{};
 function bindAudioButton(){const b=app.querySelector<HTMLButtonElement>('#sound-settings');return b?audioDialog.bind(b):()=>{};}
 function addMenuAudio(){const top=app.querySelector<HTMLElement>('.selection-top'),end=top?.querySelector('.selection-top-end');if(!top||!end)return;const b=document.createElement('button');b.type='button';b.id='sound-settings';b.className='sound-settings workshop-sound-settings';b.textContent='♪ Off';end.replaceWith(b);top.classList.add('has-audio');addAudioCleanup();}
@@ -128,7 +131,8 @@ function paintMotion(){const reduced=reducedMotion();app.querySelector('main')!.
 paintMotion();
 let repositionPopup=()=>{},refreshCoach=()=>{};
 let linearHelp:ReturnType<typeof mountLinearHelpNotebook>|undefined;
-const scene=mountScene(app.querySelector<HTMLElement>('.stage')!,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onViewChange:()=>{repositionPopup();refreshCoach();linearHelp?.position();}});
+let workingPad:ReturnType<typeof mountWorkingPad>|undefined;
+const scene=mountScene(app.querySelector<HTMLElement>('.stage')!,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onCoordinateStored:coordinate=>workingPad?.addCoordinate(coordinate),onCoordinateUse:coordinate=>workingPad?.useCoordinate(coordinate),onViewChange:()=>{repositionPopup();refreshCoach();linearHelp?.position();workingPad?.position();}});
 
 const levelMenu=button('level-menu');levelMenu.setAttribute('aria-label',customRun?(customRun.kind==='test'?'Return to Level Workshop':'Return to Custom Levels'):'Choose levels; current level '+position.index+' of '+world.name+'. Leaves this run.');if(anchorDemo){levelMenu.querySelector('span')!.textContent='Salvage';levelMenu.setAttribute('aria-label','Return to Salvage Yard tests');levelMenu.title='Return to Salvage Yard tests';}if(liftDemo){levelMenu.querySelector('span')!.textContent='Foundry';levelMenu.setAttribute('aria-label','Return to Broken Foundry');levelMenu.title='Return to Broken Foundry';}if(customRun){levelMenu.querySelector('span')!.textContent=customRun.kind==='test'?'Workshop':'Custom levels';levelMenu.title=levelMenu.getAttribute('aria-label')!;}
 const editorRoot=app.querySelector<HTMLElement>('#popup-editor')!,popup=app.querySelector<HTMLElement>('#cannon-popup')!,popupTitle=app.querySelector<HTMLElement>('#popup-title')!;
@@ -136,12 +140,14 @@ const previousCannon=button('previous-cannon'),nextCannon=button('next-cannon'),
 const mountedIds=()=>level.cannons.map(c=>c.id),memory=new Map<string,EditorMemory>();
  const freshPlan=()=>anchorDemo||!customRun&&level.world===8?initialSalvagePlan(level):liftDemo||!customRun&&level.world===7?initialFoundryPlan(level):createLevelFlightPlan(level);
 let plan=freshPlan(),selected=level.startId,switching=false,previewOn=false;
+ const scope=workingScope(customRun?'custom-'+customRun.kind:tutorialReturn?'tutorial':anchorDemo?'anchor-demo':liftDemo?'lift-demo':'campaign',customRun?.id??level.id,mode,customRun?String(customRun.revision)+':'+customRun.key:undefined);
+ workingPad=mountWorkingPad(app.querySelector<HTMLElement>('main')!,{book:workingStore.book(scope),cannonIds:Array.from(new Set([...level.cannons.map(c=>c.id),...(level.anchorPuzzle?.inventory.map(c=>c.id)??[])])),initialCannon:selected,plotAspect:(level.bounds.maxX-level.bounds.minX)/(level.bounds.maxY-level.bounds.minY),onOpen:()=>linearHelp?.close(),onLayout:()=>repositionPopup()});
 const previewButton=button('graph-preview');previewButton.hidden=!!tutorialReturn||!policy.preview;
 function clearPreview(){previewOn=false;scene.setGraphPreview([]);previewButton.textContent='Show graph';previewButton.setAttribute('aria-pressed','false');}
 let editor=mountCannonParameterEditor(editorRoot,level.cannons.find(c=>c.id===selected)!,level,mode,getPlanEntry(plan,selected)?.text??'',undefined,movePlatform);
 function selectCannon(id:string,force=false){
  const c=level.cannons.find(c=>c.id===id);if(!c||(!force&&id===selected))return;
- clearPreview();switching=true;selected=id;
+ clearPreview();switching=true;selected=id;workingPad?.followCannon(id);
  editor=mountCannonParameterEditor(editorRoot,c,level,mode,getPlanEntry(plan,id)?.text??'',memory.get(id),movePlatform);
  switching=false;
 }
@@ -184,9 +190,11 @@ function movePopup(left:number,top:number){
  const viewport=window.visualViewport;
  const x=viewport?.offsetLeft??0, y=viewport?.offsetTop??0;
  const size=popup.getBoundingClientRect();
- const right=x+(viewport?.width??innerWidth)-size.width;
+ const rail=workingPad?.rail?app.querySelector<HTMLElement>('.stage')?.getBoundingClientRect():undefined;
+ const minX=rail&&rail.width>=size.width?Math.max(x,rail.left):x;
+ const right=rail&&rail.width>=size.width?Math.min(x+(viewport?.width??innerWidth)-size.width,rail.right-size.width):x+(viewport?.width??innerWidth)-size.width;
  const bottom=y+(viewport?.height??innerHeight)-size.height;
- manualPosition={left:Math.max(x,Math.min(left,right)),top:Math.max(y,Math.min(top,bottom))};
+ manualPosition={left:Math.max(minX,Math.min(left,right)),top:Math.max(y,Math.min(top,bottom))};
  popup.style.left=manualPosition.left+'px';
  popup.style.top=manualPosition.top+'px';
 }
@@ -274,7 +282,7 @@ let tutorialIntro:TutorialIntro='aim';
 function leaveTutorial(){if(!tutorialReturn||state.phase==='launching'||state.phase==='celebrating')return;tutorialStore.remember();mountLevel(tutorialReturn.level,tutorialReturn.mode);app.querySelector<HTMLButtonElement>('#level-menu')?.focus();}
 const coach=tutorialReturn?mountFirstFlightTutorial(app.querySelector('main')!,()=>{tutorialIntro=tutorialIntro==='aim'?'coordinates':'practice';sync();if(tutorialIntro==='practice')scene.focusCannon('A');},()=>{if(canPlan(state)){closePopup();tutorialIntro=tutorialIntro==='coordinates'?'aim':'coordinates';sync();}},leaveTutorial,scene.setTutorialGuides,chooseCannon):undefined;
 refreshCoach=()=>coach?.update({intro:tutorialIntro,state,plan,selected,popupOpen:!popup.hidden});
-if(!tutorialReturn&&mode==='cadet')linearHelp=mountLinearHelpNotebook(app.querySelector('main')!,editorRoot,{mode,onOpen:()=>closePopup(),onReturn:chooseCannon,guide:scene.setTutorialGuides,graphRect:scene.graphRect});
+if(!tutorialReturn&&mode==='cadet')linearHelp=mountLinearHelpNotebook(app.querySelector('main')!,editorRoot,{mode,onOpen:()=>{workingPad?.collapse();closePopup();},onReturn:chooseCannon,guide:scene.setTutorialGuides,graphRect:scene.graphRect});
 const tutorialHelp=button('tutorial-help');tutorialHelp.hidden=!!tutorialReturn||level.id!=='1-01';tutorialHelp.addEventListener('click',()=>{if(canPlan(state)||isTerminal(state))startLevel(level,mode,true);});
 const recordText=app.querySelector<HTMLElement>('#resolution-record')!,achievementText=app.querySelector<HTMLElement>('#resolution-achievements')!;
 function updateCompletion(){
@@ -413,6 +421,6 @@ launchButton.addEventListener('click',()=>{
 });
 sync();
 
-cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);linearHelp?.destroy();chrome.destroy();anchorTray?.destroy();scene.destroy();};addAudioCleanup();
+cleanup=()=>{popupObserver.disconnect();window.removeEventListener('resize',positionPopup);window.removeEventListener('scroll',positionPopup,true);window.visualViewport?.removeEventListener('resize',positionPopup);window.visualViewport?.removeEventListener('scroll',positionPopup);linearHelp?.destroy();workingPad?.destroy();chrome.destroy();anchorTray?.destroy();scene.destroy();};addAudioCleanup();
 }
 showHome();

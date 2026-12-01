@@ -20,6 +20,7 @@ export const divide=(a:Rational,b:Rational)=>rational(a.n*b.d,a.d*b.n);
 export type MathExpr=
  |{readonly kind:'atom';readonly tag:'mi'|'mn'|'mo'|'mtext';readonly text:string}
  |{readonly kind:'row';readonly children:readonly MathExpr[]}
+ |{readonly kind:'root';readonly radicand:MathExpr}
  |{readonly kind:'fraction'|'subscript'|'superscript';readonly first:MathExpr;readonly second:MathExpr};
 export const variable=(text:string):MathExpr=>({kind:'atom',tag:'mi',text});
 export const number=(text:string):MathExpr=>({kind:'atom',tag:'mn',text});
@@ -43,6 +44,7 @@ export function spoken(e:MathExpr):string{
  switch(e.kind){
  case 'atom':return ({'−':'minus','+':'plus','×':'times','=':'equals','?':'unknown','(':'open bracket',')':'close bracket'} as Record<string,string>)[e.text]??e.text;
  case 'row':return e.children.map(spoken).join(' ');
+ case 'root':return 'square root of '+spoken(e.radicand)+' end root';
  case 'fraction':return 'fraction '+spoken(e.first)+' over '+spoken(e.second)+' end fraction';
  case 'subscript':return spoken(e.first)+' sub '+spoken(e.second);
  case 'superscript':return spoken(e.first)+' to the power '+spoken(e.second);

@@ -6,6 +6,7 @@ function el(tag:string,attrs:Record<string,string>={}):MathMLElement{
 }
 export function renderMathExpression(e:MathExpr):MathMLElement{
  if(e.kind==='atom'){const node=el(e.tag);node.textContent=e.text;return node;}
+ if(e.kind==='root'){const node=el('msqrt');node.append(renderMathExpression(e.radicand));return node;}
  if(e.kind==='row'){const node=el('mrow');node.append(...e.children.map(renderMathExpression));return node;}
  const node=el(e.kind==='fraction'?'mfrac':e.kind==='subscript'?'msub':'msup');
  node.append(renderMathExpression(e.first),renderMathExpression(e.second));return node;
