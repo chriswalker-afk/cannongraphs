@@ -96,3 +96,30 @@ test('dragging the equation editor preserves the draft and keeps the panel on sc
  await page.locator('#popup-done').click();
  await expect(popup).toBeHidden();
 });
+
+test('store cannon, exit and grid coordinates during planning',async({page})=>{
+ await enter(page,1,4);
+ await status(page,'A').click();
+ const bubble=page.locator('.coordinate-bubble'),notes=page.locator('.coordinate-notes');
+ const cannon=await bubble.locator('strong').innerText();
+ expect(cannon).toMatch(/^Cannon 1 \(/);
+ await bubble.getByRole('button',{name:'Store co-ordinates'}).click();
+ await expect(notes.locator('li')).toHaveText([cannon]);
+ await expect(page.locator('#cannon-popup')).toBeVisible();
+ await page.locator('#popup-done').click();
+ await status(page,'A').click();
+ await expect(bubble.getByRole('button')).toBeDisabled();
+ await page.locator('#popup-done').click();
+ await page.locator('[data-inspect="exit"]').click();
+ await expect(bubble.locator('strong')).toContainText('Exit (');
+ await bubble.getByRole('button').click();
+ const svg=page.locator('.stage>svg');
+ const point=await svg.evaluate(root=>{
+  const stage=root.getBoundingClientRect();
+  return {x:stage.x+stage.width/2,y:stage.y+stage.height*.3};
+ });
+ await page.mouse.click(point.x,point.y);
+ await expect(bubble.locator('strong')).toContainText('Grid point (');
+ await bubble.getByRole('button').click();
+ await expect(notes.locator('li')).toHaveCount(3);
+});

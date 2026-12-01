@@ -257,7 +257,7 @@ nextCannon.addEventListener('click',()=>{const ids=mountedIds(),id=ids[ids.index
 button('popup-close').addEventListener('click',()=>closePopup(true));button('popup-done').addEventListener('click',()=>closePopup(true));
 editCannons.addEventListener('click',()=>chooseCannon(plan.find(e=>!e.equation&&!e.unplaced)?.id??selected));
 popup.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePopup(true);}});
-app.querySelector('.stage')!.addEventListener('pointerdown',e=>{if(!(e.target as Element).closest('[data-inspect],[data-lift-handle],[data-anchor-move],[data-mount-id]'))closePopup();});
+app.querySelector('.stage')!.addEventListener('pointerdown',e=>{if(!(e.target as Element).closest('.coordinate-bubble,.coordinate-notes,[data-inspect],[data-lift-handle],[data-anchor-move],[data-mount-id]'))closePopup();});
 const popupObserver=new ResizeObserver(positionPopup);popupObserver.observe(popup);
 window.addEventListener('resize',positionPopup);window.addEventListener('scroll',positionPopup,true);window.visualViewport?.addEventListener('resize',positionPopup);window.visualViewport?.addEventListener('scroll',positionPopup);
 const queue=mountPipQueue(app.querySelector<HTMLElement>('#pip-queue')!,budget,look);

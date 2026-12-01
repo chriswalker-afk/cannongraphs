@@ -1,3 +1,4 @@
+import {mountCoordinateNotes} from '../ui/coordinateNotes';
 import {gridTicks} from './grid';
 import {cameraTransform,initialCamera,panCamera,zoomCamera,MIN_ZOOM,MAX_ZOOM,type Camera} from '../engine/camera';
 import type {Bounds,Point,Viewport} from '../engine/coordinates';
@@ -66,6 +67,10 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   for(const grip of Array.from(svg.querySelectorAll('[data-anchor-move]'))){grip.setAttribute('aria-disabled',String(!planningEditable));grip.setAttribute('tabindex',planningEditable?'0':'-1');grip.querySelector('[data-anchor-grip-hit]')?.setAttribute('pointer-events',planningEditable?'all':'none');grip.setAttribute('data-active',String(grip.getAttribute('data-anchor-move')===selectedPart));}
  }
  function setAnchorSelection(id?:string,hover?:string){selectedPart=id;hoverMount=hover;paintAnchorSelection();}
+ const notes=policy.coordinates?mountCoordinateNotes(stage,point=>{
+  const matrix=svg.getScreenCTM(),p=t.toScreen(point);
+  return matrix?new DOMPoint(p.x,p.y).matrixTransform(matrix):undefined;
+ },()=>graphRect()?.right):undefined;
  let statuses=new Map<string,PlanStatus>();
  const statusLabels:Record<PlanStatus,string>={empty:'Unprogrammed',invalid:'Invalid or incomplete equation',ready:'Programmed, not tested',revise:'Failed flight — revise',tested:'Successful flight'};
  let tutorialGuides:readonly CoordinateGuide[]=[],tutorialVisual:TutorialVisual={kind:'markers'},tutorialLayer:Element|undefined;
@@ -152,6 +157,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  function setPlanningSelection(id:string,editable:boolean,open=false){
   if(id!==selectedCannon&&pinned&&cannonTargets.has(pinned))pinned=undefined;
   if(id!==selectedCannon||!editable){previewPaths=[];paintGraphPreview();}
+  if(!editable||id!==selectedCannon||popupOpen&&!open)notes?.dismiss();
   selectedCannon=id;planningEditable=editable;popupOpen=open;paintSelection();for(const handle of Array.from(svg.querySelectorAll('[data-lift-handle]'))){handle.setAttribute('aria-disabled',String(!editable));handle.setAttribute('tabindex',editable?'0':'-1');handle.querySelector('[data-lift-hit]')?.setAttribute('pointer-events',editable?'all':'none');}paintAnchorSelection();inspect();
  }
  const reducedMotion=()=>controls.reducedMotion?.()??false;
@@ -282,7 +288,8 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   g.addEventListener('blur',()=>{if(focused===item.id)focused=undefined;inspect();});
   const toggle=()=>{
    if(isMount&&planningEditable){pinned=item.id;inspect();controls.onAnchorSelect?.(item.id);return;}
-   if(isCannon&&planningEditable){controls.onCannonSelect?.(item.id);pinned=item.id;inspect();return;}
+   if(isCannon&&planningEditable){controls.onCannonSelect?.(item.id);notes?.select('Cannon '+(level.cannons.findIndex(c=>c.id===item.id)+1),item.point,coord(item.point));pinned=item.id;inspect();return;}
+   if(item.id==='exit'&&planningEditable)notes?.select('Exit',item.point,coord(item.point));
    pinned=pinned===item.id?undefined:item.id;inspect();
   };
   g.addEventListener('click',event=>{event.stopPropagation();toggle();});
@@ -402,15 +409,35 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   if(focusedId){const target=Array.from(svg.querySelectorAll<SVGElement>('[data-inspect]')).find(g=>g.getAttribute('data-inspect')===focusedId&&g.getAttribute('tabindex')==='0');(target??svg).focus({preventScroll:true});}
   if(focusedLift){const handle=Array.from(svg.querySelectorAll<SVGElement>('[data-lift-handle]')).find(g=>g.getAttribute('data-lift-handle')===focusedLift);handle?.focus({preventScroll:true});}
   if(focusedGrip){const grip=Array.from(svg.querySelectorAll<SVGElement>('[data-anchor-move]')).find(g=>g.getAttribute('data-anchor-move')===focusedGrip);grip?.focus({preventScroll:true});}
-  controls.onViewChange?.();
+  controls.onViewChange?.();notes?.place();
  }
- function setLevelGeometry(next:Level){if(active||rapid)return;level=next;supports=levelSupports(level);draw();}
+ function setLevelGeometry(next:Level){if(active||rapid)return;notes?.dismiss();level=next;supports=levelSupports(level);draw();}
  const zoom=(factor:number)=>{camera=zoomCamera(level.bounds,viewport,camera,Number((camera.zoom*factor).toFixed(3)),pinned?inspections.get(pinned)?.point:undefined);draw();};
  controls.in.addEventListener('click',()=>zoom(1.25));controls.out.addEventListener('click',()=>zoom(.8));controls.reset.addEventListener('click',()=>{camera=initialCamera(level.bounds);draw();});
  const pan=(dx:number,dy:number)=>{camera=panCamera(level.bounds,viewport,camera,dx,dy);draw();};
  controls.left.addEventListener('click',()=>pan(viewport.width*.16,0));controls.right.addEventListener('click',()=>pan(-viewport.width*.16,0));
  controls.up.addEventListener('click',()=>pan(0,viewport.height*.16));controls.down.addEventListener('click',()=>pan(0,-viewport.height*.16));
  function pointerWorld(e:PointerEvent){const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const matrix=svg.getScreenCTM();if(!matrix)return undefined;const q=point.matrixTransform(matrix.inverse());return t.toWorld(q);}
+ let backgroundTap:{id:number;x:number;y:number}|undefined;
+ svg.addEventListener('pointerdown',e=>{
+  backgroundTap=undefined;
+  if(!notes||!planningEditable||!e.isPrimary||e.button!==0)return;
+  if((e.target as Element).closest('[data-inspect],[data-lift-handle],[data-anchor-move],[data-mount-id]'))return;
+  backgroundTap={id:e.pointerId,x:e.clientX,y:e.clientY};
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(backgroundTap?.id===e.pointerId&&Math.hypot(e.clientX-backgroundTap.x,e.clientY-backgroundTap.y)>5)backgroundTap=undefined;
+ });
+ svg.addEventListener('pointercancel',()=>{backgroundTap=undefined;});
+ svg.addEventListener('pointerup',e=>{
+  if(backgroundTap?.id!==e.pointerId)return;
+  const distance=Math.hypot(e.clientX-backgroundTap.x,e.clientY-backgroundTap.y);
+  backgroundTap=undefined;
+  const p=pointerWorld(e),bounds=graphRect();
+  if(distance>5||!p||!bounds||e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)return;
+  const snapped={x:Math.max(level.bounds.minX,Math.min(level.bounds.maxX,Math.round(p.x))),y:Math.max(level.bounds.minY,Math.min(level.bounds.maxY,Math.round(p.y)))};
+  notes?.select('Grid point',snapped,coord(snapped));
+ });
  svg.addEventListener('pointerdown',e=>{
   // Chromium's touch adjustment can retarget a transparent deck hit to
    // the nearby painted cannon. Prefer the actual contact coordinate
@@ -434,5 +461,5 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   return {left:left.x,top:left.y,right:right.x,bottom:right.y};
  }
  function occupiedRects(){return Array.from(svg.querySelectorAll('[data-inspect].cannon-target,[data-inspect="exit"],[data-lift-grip],[data-mount-id]')).map(g=>g.getBoundingClientRect());}
- return {playFlight,playRapidFire,clearFlight,setLevelGeometry,setPlanningSelection,setPlanStatuses,setAnchorSelection,revealCannon,focusCannon,cannonRect,graphRect,occupiedRects,setTutorialGuides,setGraphPreview,setWaitingCrew,destroy:()=>{observer.disconnect();if(animationId)cancelAnimationFrame(animationId);active=undefined;rapid=undefined;svg.remove();}};
+ return {playFlight,playRapidFire,clearFlight,setLevelGeometry,setPlanningSelection,setPlanStatuses,setAnchorSelection,revealCannon,focusCannon,cannonRect,graphRect,occupiedRects,setTutorialGuides,setGraphPreview,setWaitingCrew,destroy:()=>{notes?.destroy();observer.disconnect();if(animationId)cancelAnimationFrame(animationId);active=undefined;rapid=undefined;svg.remove();}};
 }
