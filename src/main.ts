@@ -141,7 +141,7 @@ const mountedIds=()=>level.cannons.map(c=>c.id),memory=new Map<string,EditorMemo
  const freshPlan=()=>anchorDemo||!customRun&&level.world===8?initialSalvagePlan(level):liftDemo||!customRun&&level.world===7?initialFoundryPlan(level):createLevelFlightPlan(level);
 let plan=freshPlan(),selected=level.startId,switching=false,previewOn=false;
  const scope=workingScope(customRun?'custom-'+customRun.kind:tutorialReturn?'tutorial':anchorDemo?'anchor-demo':liftDemo?'lift-demo':'campaign',customRun?.id??level.id,mode,customRun?String(customRun.revision)+':'+customRun.key:undefined);
- workingPad=mountWorkingPad(app.querySelector<HTMLElement>('main')!,{book:workingStore.book(scope),cannonIds:Array.from(new Set([...level.cannons.map(c=>c.id),...(level.anchorPuzzle?.inventory.map(c=>c.id)??[])])),initialCannon:selected,onOpen:()=>linearHelp?.close(),onLayout:()=>repositionPopup()});
+ workingPad=mountWorkingPad(app.querySelector<HTMLElement>('main')!,{book:workingStore.book(scope),cannonIds:Array.from(new Set([...level.cannons.map(c=>c.id),...(level.anchorPuzzle?.inventory.map(c=>c.id)??[])])),initialCannon:selected,plotAspect:(level.bounds.maxX-level.bounds.minX)/(level.bounds.maxY-level.bounds.minY),onOpen:()=>linearHelp?.close(),onLayout:()=>repositionPopup()});
 const previewButton=button('graph-preview');previewButton.hidden=!!tutorialReturn||!policy.preview;
 function clearPreview(){previewOn=false;scene.setGraphPreview([]);previewButton.textContent='Show graph';previewButton.setAttribute('aria-pressed','false');}
 let editor=mountCannonParameterEditor(editorRoot,level.cannons.find(c=>c.id===selected)!,level,mode,getPlanEntry(plan,selected)?.text??'',undefined,movePlatform);

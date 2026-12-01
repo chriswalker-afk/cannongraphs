@@ -4,7 +4,7 @@ import {spoken} from '../game/mathNotation';
 import {renderMathExpression} from './mathNotation';
 
 interface Options {
- book:WorkingBook; cannonIds:readonly string[]; initialCannon:string;
+ book:WorkingBook; cannonIds:readonly string[]; initialCannon:string; plotAspect:number;
  onOpen:()=>void; onLayout:()=>void;
 }
 const ns='http://www.w3.org/1998/Math/MathML';
@@ -16,7 +16,7 @@ function button(parent:HTMLElement,id:string,label:string,action:()=>void,descri
 }
 function mathPreview(raw:string){
  const expr=parseWorkingLine(raw),math=document.createElementNS(ns,'math');
- math.setAttribute('aria-label',spoken(expr));math.append(renderMathExpression(expr));return math;
+ math.setAttribute('aria-label',spoken(expr));math.setAttribute('displaystyle','true');math.append(renderMathExpression(expr));return math;
 }
 type Cursor={index:number;start:number;end:number};
 
@@ -199,7 +199,14 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
   // An actual grid rail leaves the whole coordinate plane and every target
   // available. The temporary sheet is modal only when space is insufficient
   // or the learner explicitly requests a larger writing surface.
-  const rail=!expanded&&main.dataset.tutorial!=='true'&&width>=(tray?1350:1120)&&height>=560;
+  // At laptop widths dock only if the authored aspect ratio fits the
+  // remaining stage without reducing its height-limited plot. The estimate
+  // deliberately reserves generous axis/padding space and does not depend
+  // on the width of the already-docked stage (avoids layout feedback).
+  const stage=main.querySelector<HTMLElement>('.stage')!;
+  const railWidth=Math.max(276,Math.min(340,width*.24));
+  const laptopFit=!tray&&width>=1000&&main.clientWidth-railWidth-18>=options.plotAspect*Math.max(0,stage.clientHeight-44)+80;
+  const rail=!expanded&&main.dataset.tutorial!=='true'&&height>=560&&(tray?width>=1350:width>=1120||laptopFit);
   const focused=panel.contains(document.activeElement)?document.activeElement as HTMLElement:undefined;
   if(rail){
    if(sheet.open)sheet.close();
@@ -229,7 +236,7 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
   panel.hidden=true;if(sheet.open)sheet.close();if(panel.parentElement!==main)main.append(panel);
   delete main.dataset.padDock;delete main.dataset.padSide;
   toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open Pilot’s Working Pad');
-  options.onLayout();if(restore)(opener?.isConnected?opener:toggle).focus({preventScroll:true});
+  options.onLayout();if(restore)(opener?.isConnected&&opener.getClientRects().length?opener:toggle).focus({preventScroll:true});
  }
  panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(!confirm.hidden)hideConfirmation(true);else collapse(true);}});
  sheet.addEventListener('cancel',e=>{e.preventDefault();if(!confirm.hidden)hideConfirmation(true);else collapse(true);});

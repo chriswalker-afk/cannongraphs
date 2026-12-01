@@ -59,6 +59,33 @@ jobs:
           path: working-pad-evidence
           retention-days: 14
 
+  working-pad-evidence:
+    # Focused parallel feedback and independent original PNG evidence. The
+    # full browser job still runs every inherited and new journey unchanged.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container: mcr.microsoft.com/playwright:v1.56.1-noble
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright test browser/workingPad.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: working-pad-focused-original-resolution
+          path: working-pad-evidence
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: working-pad-focused-failures
+          path: test-results
+          retention-days: 14
+
   layout-evidence:
     # Compare an actual build of the exact pre-PR58 revision with this head.
     # Independent artifact, kept small enough to inspect original PNGs.

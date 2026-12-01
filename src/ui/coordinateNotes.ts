@@ -23,7 +23,10 @@ export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>D
  notes.append(heading,list);
  notes.hidden=true;
  stage.append(notes);
- const footer=stage.closest('main')!.querySelector('.planning-editor')!;
+ const main=stage.closest('main')!,footer=main.querySelector('.planning-editor')!;
+ // A footer row reduces stage height and may manufacture an apparent graph
+ // margin. Keep a footer decision stable until an external layout changes.
+ let footerLayout:string|undefined;
  const saved=new Set<string>();
  let selected:Selection|undefined;
 
@@ -32,7 +35,11 @@ export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>D
   const area=stage.getBoundingClientRect();
   if(saved.size){
    const room=area.right-(graphRight()??area.right);
-   const host=room>=190?stage:footer;
+   const layoutKey=innerWidth+'x'+innerHeight+':'+Math.round(area.width)+':'+main.dataset.focusView;
+   const inPad=main.dataset.padDock==='rail';
+   const retainedFooter=notes.parentElement===footer&&footerLayout===layoutKey;
+   const host=inPad?stage:retainedFooter||room<190?footer:stage;
+   footerLayout=host===footer?layoutKey:undefined;
    if(notes.parentElement!==host)host.append(notes);
   }
   if(!selected)return;

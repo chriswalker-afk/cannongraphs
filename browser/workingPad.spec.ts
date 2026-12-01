@@ -48,8 +48,10 @@ for(const size of sizes){
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize(size);await enterNotebookLevel(page,3,0,1);await stable(page);
   const before=await page.locator('[data-graph-plane]').boundingBox();
-  await open(page);await expect(pad(page)).toHaveAttribute('data-dock',size.width>=1120?'rail':'sheet');
-  if(size.width>=1120){await stable(page);await noIntersection(page,'#pilot-working-pad','[data-graph-plane]');}
+  await open(page);await expect(pad(page)).toHaveAttribute('data-dock',size.width>=1000?'rail':'sheet');
+  if(size.width>=1000){await stable(page);await noIntersection(page,'#pilot-working-pad','[data-graph-plane]');
+   if(size.width===1024){const docked=await page.locator('[data-graph-plane]').boundingBox();expect(docked!.width).toBeGreaterThanOrEqual(before!.width-1);expect(docked!.height).toBeGreaterThanOrEqual(before!.height-1);}
+  }
   else await expect(page.locator('dialog.pilot-pad-sheet')).toHaveJSProperty('open',true);
   await expect(input(page)).toBeFocused();await expect(pad(page)).toContainText('Write your own calculations here.');
   await evidence(page,info,'empty');
@@ -59,7 +61,7 @@ for(const size of sizes){
   await page.locator('#working-pad-expand').click();await expect(pad(page)).toHaveAttribute('data-dock','sheet');await expect(input(page)).toHaveValue('y = x^2 + sqrt(9)');
   await evidence(page,info,'expanded');
   await page.locator('#working-pad-expand').click();
-  if(size.width>=1120){
+  if(size.width>=1000){
    await page.locator('#working-pad-move').click();await stable(page);await noIntersection(page,'#pilot-working-pad','[data-graph-plane]');
    await page.locator('#working-pad-move').click();await stable(page);
    await openCannon(page,'A');await noIntersection(page,'#pilot-working-pad','#cannon-popup');
@@ -71,7 +73,10 @@ for(const size of sizes){
   expect(errors).toEqual([]);
  });
  test('working pad Foundry and Salvage evidence '+size.width+'x'+size.height,async({page},info)=>{
-  await page.setViewportSize(size);await enterNotebookLevel(page,7,0,0);
+  await page.setViewportSize(size);await enterNotebookLevel(page,1,3,1);
+  await open(page);await input(page).fill('m = frac(6-2,5-1) = 1');await input(page).press('Enter');await input(page).fill('c = 2 - 1 = 1');await input(page).press('Enter');await input(page).fill('y = x + 1');
+  await expect(pad(page).locator('mfrac')).toHaveCount(1);await evidence(page,info,'linear');await close(page);
+  await enterNotebookLevel(page,7,0,0);
   const pips=await page.locator('#pip-queue').innerText();await open(page);await input(page).fill('c = 2 - 3');await input(page).press('Enter');await input(page).fill('# platform height');
   await evidence(page,info,'foundry');await close(page);await expect(page.locator('#pip-queue')).toHaveText(pips);
   await enterNotebookLevel(page,8,0,0);await open(page);await choose(page,'general');await input(page).fill('# compare two mounts');
@@ -85,6 +90,12 @@ test('cursor coordinate insertion, separate cannon pages, line history and safe 
  const point=await storeCannon(page);
  await page.locator('.coordinate-notes .coordinate-note-entry').click();
  await expect(pad(page)).toBeVisible();await expect(page.locator('#working-pad-coordinate')).toHaveValue('0');
+ await expect(page.locator('.coordinate-notes')).toBeHidden();await stable(page);
+ const initialButton=await page.locator('#working-pad-insert-x').boundingBox();
+ // Wait for successive animation frames, not a fixed timing delay. A hidden
+ // duplicate coordinate list must never migrate between graph and footer.
+ await page.evaluate(()=>new Promise<void>(resolve=>{let frames=0;const tick=()=>{if(++frames===12)resolve();else requestAnimationFrame(tick);};requestAnimationFrame(tick);}));
+ expect(await page.locator('#working-pad-insert-x').boundingBox()).toEqual(initialButton);
  await input(page).fill('m = + 4');await cursor(page,4);await page.locator('#working-pad-insert-x').click();await expect(input(page)).toHaveValue('m = '+point.x+'+ 4');
  await page.locator('#working-pad-undo').click();await expect(input(page)).toHaveValue('m = + 4');
  await page.locator('#working-pad-redo').click();await expect(input(page)).toHaveValue('m = '+point.x+'+ 4');
@@ -103,7 +114,7 @@ test('cursor coordinate insertion, separate cannon pages, line history and safe 
  await page.locator('#working-pad-undo').click();await expect(input(page)).toHaveValue('m = -1');
  await choose(page,'general');await expect(input(page)).toHaveValue('# shared route');
  await choose(page,'cannon:A');await expect(pad(page).locator('[data-working-line]')).toHaveCount(4);
- await close(page);await expect(page.locator('.coordinate-notes li')).toContainText(point.text);
+ await close(page);await expect(page.locator('.coordinate-notes')).toBeVisible();await expect(page.locator('.coordinate-notes li')).toContainText(point.text);
 });
 test('student notes survive splat, retry, restart, refresh, zoom and focus without scoring or mode leakage',async({page},info)=>{
  await page.setViewportSize({width:1366,height:768});await enterNotebookLevel(page,1,3,1);
