@@ -1,4 +1,5 @@
 import {mountCoordinateNotes} from '../ui/coordinateNotes';
+import type {StoredCoordinate} from '../game/workingPad';
 import {gridTicks} from './grid';
 import {cameraTransform,initialCamera,panCamera,zoomCamera,MIN_ZOOM,MAX_ZOOM,type Camera} from '../engine/camera';
 import type {Bounds,Point,Viewport} from '../engine/coordinates';
@@ -52,7 +53,7 @@ function el(tag:string,attrs:Record<string,string|number>={},parent?:Element,con
 const fmt=(n:number)=>String(Number(n.toFixed(4)));
 const coord=(p:Point)=>'('+fmt(p.x)+', '+fmt(p.y)+')';
 
-export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButtonElement;in:HTMLButtonElement;reset:HTMLButtonElement;left:HTMLButtonElement;right:HTMLButtonElement;up:HTMLButtonElement;down:HTMLButtonElement;readout:HTMLElement;info:HTMLElement;onCannonSelect?:(id:string)=>void;onLiftMove?:(id:string,y:number)=>void;onAnchorSelect?:(id:string)=>void;onAnchorPartSelect?:(id:string)=>void;mode?:LearningMode;look?:PipLook;cannonLook?:CannonLook;onSound?:(sound:SoundEffect)=>void;budget?:number;reducedMotion?:()=>boolean;onViewChange?:()=>void}){
+export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButtonElement;in:HTMLButtonElement;reset:HTMLButtonElement;left:HTMLButtonElement;right:HTMLButtonElement;up:HTMLButtonElement;down:HTMLButtonElement;readout:HTMLElement;info:HTMLElement;onCannonSelect?:(id:string)=>void;onLiftMove?:(id:string,y:number)=>void;onAnchorSelect?:(id:string)=>void;onAnchorPartSelect?:(id:string)=>void;mode?:LearningMode;look?:PipLook;cannonLook?:CannonLook;onSound?:(sound:SoundEffect)=>void;budget?:number;reducedMotion?:()=>boolean;onViewChange?:()=>void;onCoordinateStored?:(coordinate:StoredCoordinate)=>void;onCoordinateUse?:(coordinate:StoredCoordinate)=>void}){
  const policy=modePolicy(controls.mode??'pilot');let supports=levelSupports(level);
  const hasLifts=level.cannons.some(c=>c.lift),hasAnchors=!!level.anchorPuzzle;
  const guidance=()=>hasAnchors?'Choose a cannon, then a mount. Click cannons to edit.':hasLifts?'Drag a striped platform to move it. Click a cannon to inspect its equation.':policy.coordinates?'Click a cannon to program it. Hover or focus an object to inspect it.':'Click a cannon to program it. Read coordinates from the axes.';
@@ -70,7 +71,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  const notes=policy.coordinates?mountCoordinateNotes(stage,point=>{
   const matrix=svg.getScreenCTM(),p=t.toScreen(point);
   return matrix?new DOMPoint(p.x,p.y).matrixTransform(matrix):undefined;
- },()=>graphRect()?.right):undefined;
+ },()=>graphRect()?.right,controls.onCoordinateStored,controls.onCoordinateUse):undefined;
  let statuses=new Map<string,PlanStatus>();
  const statusLabels:Record<PlanStatus,string>={empty:'Unprogrammed',invalid:'Invalid or incomplete equation',ready:'Programmed, not tested',revise:'Failed flight — revise',tested:'Successful flight'};
  let tutorialGuides:readonly CoordinateGuide[]=[],tutorialVisual:TutorialVisual={kind:'markers'},tutorialLayer:Element|undefined;

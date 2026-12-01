@@ -1,8 +1,9 @@
 import type {Point} from '../engine/coordinates';
+import type {StoredCoordinate} from '../game/workingPad';
 
-type Selection={point:Point; text:string};
+type Selection={point:Point;text:string;coordinate:StoredCoordinate};
 
-export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>DOMPoint|undefined, graphRight:()=>number|undefined){
+export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>DOMPoint|undefined, graphRight:()=>number|undefined,onStored?:(coordinate:StoredCoordinate)=>void,onUse?:(coordinate:StoredCoordinate)=>void){
  const bubble=document.createElement('div');
  bubble.className='coordinate-bubble';
  const caption=document.createElement('strong');
@@ -59,7 +60,8 @@ export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>D
  }
  function select(label:string,point:Point,coordinates:string){
   const text=label+' '+coordinates;
-  selected={point:{...point},text};
+  const [x='',y='']=coordinates.slice(1,-1).split(',').map(value=>value.trim());
+  selected={point:{...point},text,coordinate:{label,pair:coordinates,x,y}};
   caption.textContent=text;
   store.disabled=saved.has(text);
   store.textContent=store.disabled?'Stored':'Store co-ordinates';
@@ -69,8 +71,10 @@ export function mountCoordinateNotes(stage:HTMLElement, project:(point:Point)=>D
   if(!selected||saved.has(selected.text))return;
   saved.add(selected.text);
   const row=document.createElement('li');
-  row.textContent=selected.text;
-  list.append(row);
+  const coordinate=selected.coordinate;
+  if(onUse){const use=document.createElement('button');use.type='button';use.className='coordinate-note-entry';use.textContent=selected.text;use.setAttribute('aria-label','Use '+selected.text+' in working pad');use.title='Choose which part to insert in the working pad';use.onclick=()=>onUse(coordinate);row.append(use);}
+  else row.textContent=selected.text;
+  list.append(row);onStored?.(coordinate);
   notes.hidden=false;
   dismiss();
   place();
