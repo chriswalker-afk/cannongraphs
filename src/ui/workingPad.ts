@@ -43,9 +43,11 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
  for(const key of pages)select.add(new Option(key===GENERAL_PAGE?'General working':'Cannon '+key.slice(7),key));
  select.value=page;select.onchange=()=>setPage(select.value);
  const next=button(pageBar,'working-pad-next','›',()=>navigate(1),'Next working page');
- const invitation=node('p','pad-invitation',panel,'Write your own calculations here.');
- const rows=node('div','pad-rows',panel);rows.setAttribute('role','group');rows.setAttribute('aria-label','Mathematical working lines');
- const toolbar=node('div','pad-math-tools',panel);toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Mathematical input tools');
+ const paper=node('div','pad-paper',panel);
+ const invitation=node('p','pad-invitation',paper,'Write your own calculations here.');
+ const rows=node('div','pad-rows',paper);rows.setAttribute('role','group');rows.setAttribute('aria-label','Mathematical working lines');
+ const tools=node('div','pad-tools',panel);
+ const toolbar=node('div','pad-math-tools',tools);toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Mathematical input tools');
  const symbols:readonly [string,string,string][]=[
   ['+','+','Plus'],['−','-','Minus'],['×','×','Multiply'],['÷','÷','Divide'],['=','=','Equals'],
   ['<','<','Less than'],['>','>','Greater than'],['≤','≤','Less than or equal'],['≥','≥','Greater than or equal'],
@@ -56,9 +58,9 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
   // Preserve the text selection on mouse use. Touch and keyboard use the remembered selection.
   b.onpointerdown=e=>{if(e.pointerType==='mouse')e.preventDefault();};
  }
- const syntax=node('details','pad-syntax',panel);node('summary','',syntax,'Keyboard notation');
+ const syntax=node('details','pad-syntax',tools);node('summary','',syntax,'Keyboard notation');
  node('p','',syntax,'Type 3/4 or frac(3,4), x^2 or x^(−2), sqrt(9), and # before a written note. Enter adds a line. Nothing is calculated for you.');
- const coordinates=node('div','pad-coordinates',panel);coordinates.hidden=true;
+ const coordinates=node('div','pad-coordinates',tools);coordinates.hidden=true;
  const coordLabel=node('label','',coordinates,'Stored co-ordinates');coordLabel.htmlFor='working-pad-coordinate';
  const coordSelect=node('select','pad-coordinate-select',coordinates);coordSelect.id='working-pad-coordinate';coordSelect.setAttribute('aria-label','Stored coordinate to insert');
  const coordButtons=node('div','pad-coordinate-buttons',coordinates);
@@ -87,7 +89,7 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
   invitation.hidden=lines.some(line=>line.trim().length>0);
   previous.disabled=pages.indexOf(page)<=0;next.disabled=pages.indexOf(page)>=pages.length-1;
   add.disabled=lines.length>=MAX_WORKING_LINES;remove.disabled=lines.length===1&&lines[0]==='';
-  undo.disabled=!book.canUndo(page);redo.disabled=!book.canRedo(page);clear.disabled=lines.every(line=>line==='');
+  undo.disabled=!book.canUndo(page);redo.disabled=!book.canRedo(page);clear.disabled=lines.length===1&&lines[0]==='';
  }
  function paintPreview(value:string){
   if(!preview)return;preview.replaceChildren();
@@ -106,7 +108,7 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
  function paintRows(focus=false){
   const lines=book.lines(page);active=Math.max(0,Math.min(lines.length-1,active));
   start=Math.min(lines[active].length,start);end=Math.max(start,Math.min(lines[active].length,end));
-  rows.replaceChildren();input=undefined;preview=undefined;
+  if(input)input.onblur=null;input=undefined;preview=undefined;rows.replaceChildren();
   lines.forEach((value,index)=>{
    const line=node('div','pad-line',rows);line.dataset.workingLine=String(index);line.dataset.active=String(index===active);
    const n=node('span','pad-line-number',line,String(index+1));n.setAttribute('aria-hidden','true');
@@ -186,7 +188,7 @@ export function mountWorkingPad(main:HTMLElement,options:Options){
  }
  function sheetSize(){
   const v=window.visualViewport,w=v?.width??innerWidth,h=v?.height??innerHeight;
-  const width=Math.max(100,Math.min(expanded?860:620,w-12)),height=Math.max(100,Math.min(expanded?820:600,h-12));
+  const width=Math.max(100,Math.min(expanded?860:w>=651&&h<=480?760:620,w-12)),height=Math.max(100,Math.min(expanded?820:600,h-12));
   sheet.style.width=width+'px';sheet.style.height=height+'px';
   sheet.style.left=((v?.offsetLeft??0)+(w-width)/2)+'px';sheet.style.top=((v?.offsetTop??0)+(h-height)/2)+'px';
  }

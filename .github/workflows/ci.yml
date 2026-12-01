@@ -52,6 +52,12 @@ jobs:
             playwright-report
             test-results
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: working-pad-original-resolution
+          path: working-pad-evidence
+          retention-days: 14
 
   layout-evidence:
     # Compare an actual build of the exact pre-PR58 revision with this head.

@@ -1,0 +1,6 @@
+# PR65 implementation checkpoint
+Branch pr65-pilots-working-pad; baseline e93b4514763023c364df5f816e39434aa8e6197b. PR64 was already merged. Foundation bf9341f56fe4fcdfad110a14f363bfaeb23eeb23 passed the check job in run 46553529629 (unit/build/audits); superseded by the UI implementation at 9954552fbc1f995d7cef7cf051c06a987f83621d and this browser/documentation commit.
+ 
+Implementation: separate storage/history model and display-only notation; illustrated ruled notebook, line editing, keyboard and touch toolbar, three coordinate insertion choices, cannon/general pages, rail/movable rail and expanded modal sheet, Navigator and cannon-editor lifecycle integration. New browser coverage and original-resolution evidence capture are included. Refer to docs/PR65.md for the complete contract. Existing gameplay and scoring engines are untouched.
+ 
+**Not accepted or merged.** Check the exact current PR head's CI (all five inherited jobs plus the new journeys and evidence). Do not reuse earlier green jobs for changed files. Resolve failures and inspect the actual six-viewport screenshots including compact landscape/portrait, Foundry and Salvage; record each acceptance and any defects. Verify production only after full acceptance and merge. The latest GitHub PR comment must record the exact tested head and outstanding gates.
