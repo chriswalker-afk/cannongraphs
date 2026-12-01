@@ -30,8 +30,12 @@ test('first entry teaches coordinates, a worked line, next cannon, an actual spl
  await firstBook.locator('[data-note-next]').click();
  await expect(page.locator('#tutorial-maths math')).toHaveAttribute('aria-label',/y equals x plus 2;.*equals 3;.*equals 6$/);
  await info.attach('coordinate-worked-example',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
- await activate(page,'A');await expect(page.locator('#cannon-popup')).toBeVisible();
- await field(page,'m').press('ArrowUp');await field(page,'c').fill('2');
+ await expect(page.locator('.navigator-dialogue + #tutorial-continue')).toHaveText(/programme cannon A/i);
+ await expect(page.locator('.cannon-target[data-inspect="A"]')).toHaveAttribute('data-tutorial-target','true');
+ await firstBook.getByRole('button',{name:'Programme cannon A'}).click();
+ await expect(page.locator('#cannon-popup')).toBeVisible();
+ await expect(field(page,'m')).toHaveAttribute('data-tutorial-target','true');
+ await field(page,'m').press('ArrowUp');await expect(field(page,'c')).toHaveAttribute('data-tutorial-target','true');await field(page,'c').fill('2');
  await expect(coach(page)).toHaveAttribute('data-step','next');await expect(page.locator('#next-cannon')).toHaveAttribute('data-tutorial-target','true');
  await page.locator('#next-cannon').click();await expect(coach(page)).toHaveAttribute('data-step','splat');
  await field(page,'m').fill('-2');await field(page,'c').fill('14');await expect(coach(page)).toHaveAttribute('data-step','launch');

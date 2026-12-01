@@ -1221,3 +1221,7 @@ main.game-screen[data-tutorial=true] .navigator-cabin .tutorial-actions{display:
 .planning-editor>.coordinate-notes{max-height:5rem;margin-left:auto}
 .planning-editor>.coordinate-bubble{position:static;display:flex;align-items:center;flex-wrap:wrap}
 .planning-editor>.coordinate-bubble[hidden]{display:none}
+
+.navigator-cabin #tutorial-continue{align-self:stretch;flex-shrink:0;background:#27674e;color:white;border:1px solid #1d503e;border-radius:7px;padding:8px 10px;font-weight:750;text-align:left;min-height:36px}
+.game-screen[data-tutorial=true] .coefficient-input[data-tutorial-target=true],.game-screen[data-tutorial=true] #equation-input[data-tutorial-target=true]{outline:3px solid #b56510;outline-offset:2px;background:#fff5d9}
+.cannon-target[data-tutorial-target=true] .selected-halo{opacity:1;visibility:visible;stroke:#fff;stroke-width:.07;stroke-dasharray:.12 .06}
