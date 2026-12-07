@@ -10,7 +10,7 @@ export function mountFlightHint(root:HTMLElement){
  function update(hint:AttemptHint|null){
   close();root.hidden=!hint;
   if(!hint){heading.textContent=prompt.textContent=evidence.textContent='';return;}
-  heading.textContent='Last attempt · Cannon '+hint.cannonId+' · '+hint.title;
+  heading.textContent=hint.title;
   prompt.textContent=hint.prompt;
   evidence.textContent=hint.evidence;
  }

@@ -27,6 +27,9 @@ export interface AttemptResult {
  readonly quadraticSegment?:QuadraticSegment;
  readonly graphSegment?:GraphSegment;
 }
+export function reachedDestination(result:AttemptResult):boolean{
+ return result.event.kind==='cannon'||result.event.kind==='exit';
+}
 export function simulateLinearAttempt(e:LinearEquation,cannon:Cannon,level:Level):AttemptResult{
  const source={...cannon.position},direction=cannon.direction,flight=buildLinearFlight(e,source,direction,level.bounds);
  const angle=Math.atan(e.gradient*direction)*180/Math.PI;
