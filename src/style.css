@@ -858,7 +858,7 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 .salvage-mount:focus-visible .mount-ring{stroke:#214e72;stroke-width:3}
 @media(max-width:650px){
  main.game-screen[data-has-anchors=true]{padding:4px;gap:4px;grid-template-rows:auto auto minmax(260px,1fr) auto}
- main.game-screen[data-has-anchors=true] .scene-layout>.stage{min-height:260px}
+ main.game-screen[data-has-anchors=true]>.stage{--plot-min-height:260px}
  main.game-screen[data-has-anchors=true]>header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:3px 5px}
  main.game-screen[data-has-anchors=true] .brand{grid-column:1;grid-row:1;gap:5px}
  main.game-screen[data-has-anchors=true] .brand>div{display:block}
@@ -899,7 +899,7 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 @media(max-width:360px){.anchor-tray-heading{display:grid;gap:0}.anchor-tray[data-parts="1"] .anchor-part{grid-template-columns:24px auto minmax(0,1fr)}.anchor-tray[data-parts="1"] .anchor-part-status{grid-column:2/-1;grid-row:2}}
 @media(max-height:620px) and (min-width:651px){
  main.game-screen[data-has-anchors=true]{grid-template-rows:auto auto minmax(210px,1fr) auto}
- main.game-screen[data-has-anchors=true] .scene-layout>.stage{min-height:210px}
+ main.game-screen[data-has-anchors=true]>.stage{--plot-min-height:210px}
  main.game-screen[data-has-anchors=true] .brand h1{font-size:19px}
  main.game-screen[data-has-anchors=true] .queue-pip{width:19px;height:20px}
  .anchor-tray{padding:3px 5px}.anchor-part{min-height:40px}.anchor-instructions{font-size:10px}
@@ -910,11 +910,16 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 main.game-screen{height:auto;min-height:100dvh;max-width:none;gap:4px;padding:5px;grid-template-areas:"heading" "tools" "scene" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto;grid-template-columns:minmax(0,1fr)}
 main.game-screen>header{grid-area:heading;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
 main.game-screen>.toolbar{grid-area:tools;min-width:0;gap:3px 6px;padding:4px 8px;border-radius:8px}
-main.game-screen>.stage,.scene-layout{grid-area:scene}
-.scene-layout{display:flex;flex-direction:column;gap:4px;min-width:0}
-.scene-layout>.stage{flex:1}
-main.game-screen>.stage,.game-screen .scene-layout>.stage{min-height:260px;position:relative;border-radius:10px}
-main.game-screen:has(.scene-layout .flight-feedback:not([hidden])){height:auto;min-height:100dvh}
+main.game-screen>.stage{
+ grid-area:scene;position:relative;border-radius:10px;--plot-min-height:260px;
+ min-height:calc(var(--plot-min-height) + var(--feedback-space,0px));
+}
+main.game-screen:has(>.stage[data-feedback-placement=below]>.flight-feedback:not([hidden])){height:auto;min-height:100dvh}
+.game-screen .level-resolution{
+ left:calc(var(--scene-plot-width,100%) / 2);
+ width:min(320px,calc(var(--scene-plot-width,100%) - 24px));
+ max-height:calc(var(--scene-plot-height,100%) - 12px);
+}
 main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
 .game-screen .brand{flex:1 1 180px;gap:5px}
 .game-screen .brand>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
@@ -945,13 +950,32 @@ main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;paddi
 .game-screen .graph-disclosure #level-objective{font-size:13px;line-height:1.4;margin:0;max-width:min(420px,calc(100vw - 16px))}
 .game-screen .graph-disclosure .halo-legend{font-size:12px;line-height:1.4;flex-wrap:wrap;gap:6px 10px}
 .game-screen .graph-disclosure:not([open])>.graph-disclosure-content{display:none}
-.scene-layout .flight-feedback{
- align-self:center;width:min(100%,760px);display:grid;gap:7px;
- padding:8px 13px;background:#f3f8fb;border:1px solid #a9c3d1;border-radius:10px;color:#294752;
+.stage>.flight-feedback{
+ --bubble-paper:#eff8ed;--bubble-border:#84a995;
+ position:absolute;z-index:4;inset:auto 12px 12px;
+ display:grid;grid-template-columns:clamp(34px,10%,54px) minmax(0,1fr);
+ gap:7px;align-items:start;margin-inline:auto;width:min(540px,calc(100% - 24px));color:#294752;
 }
-.scene-layout .flight-feedback[data-outcome=failure]{background:#fff6ed;border-color:#dcac93}
-.scene-layout .flight-feedback[data-outcome=success]{background:#eff8ed;border-color:#a7c8ad}
-.scene-layout .flight-result{font-size:clamp(14px,2vw,17px);line-height:1.3}
+.stage[data-feedback-placement=beside]>.flight-feedback{
+ left:auto;top:50%;right:var(--feedback-right,12px);bottom:auto;
+ width:clamp(300px,40%,440px);transform:translateY(-50%);
+}
+.stage>.flight-feedback[data-outcome=failure]{--bubble-paper:#fff6ed;--bubble-border:#c4846c}
+.feedback-pip{display:block;width:100%;height:auto;margin-top:8px;filter:drop-shadow(0 3px 2px #394a3b45)}
+.stage .feedback-bubble{
+ position:relative;min-width:0;border:1px solid var(--bubble-border);border-radius:13px;
+ background:var(--bubble-paper);box-shadow:0 4px 13px #24374630;
+}
+.stage .feedback-bubble::before{
+ content:'';position:absolute;left:-6px;top:21px;width:11px;height:11px;transform:rotate(45deg);
+ background:var(--bubble-paper);border-left:1px solid var(--bubble-border);border-bottom:1px solid var(--bubble-border);
+}
+.stage .feedback-copy{
+ position:relative;display:grid;gap:6px;max-height:min(250px,50dvh);overflow:auto;
+ overscroll-behavior:contain;padding:9px 11px;border-radius:inherit;
+}
+.stage[data-feedback-placement=beside] .feedback-copy{max-height:var(--feedback-max-height,250px)}
+.stage .flight-result{font-size:clamp(14px,1.8vw,17px);line-height:1.3}
 .flight-summary{display:grid;gap:5px;min-width:0}
 .last-attempt{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;min-width:0}
 .last-attempt-label{display:inline-flex;align-items:center;gap:6px;color:#743c35;font-size:12px;font-weight:750}
@@ -970,9 +994,9 @@ main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;paddi
  border:1px solid #c5b390;background:#fffaf0;color:#694d31;border-radius:6px;
 }
 #hint-evidence{padding-top:5px;border-top:1px solid #dec7b6}
-.scene-layout .flight-feedback[hidden],.last-attempt[hidden],.flight-hint[hidden],#hint-evidence[hidden]{display:none}
+.flight-feedback[hidden],.last-attempt[hidden],.flight-hint[hidden],#hint-evidence[hidden]{display:none}
 @media(max-width:650px),(max-height:500px){
- .scene-layout .flight-feedback{padding:6px 8px;gap:4px}
+ .stage .feedback-copy{padding:6px 8px;gap:4px}
  .flight-summary{gap:3px}
 }
 main.game-screen[data-tutorial=true]{grid-template-areas:"heading" "tools" "scene" "coach" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto auto}
@@ -1035,7 +1059,7 @@ main.game-screen[data-focus-view=true]>.planning-footer{padding:4px 7px}
 }
 @media(max-height:480px) and (min-width:651px){
  main.game-screen{grid-template-rows:auto auto minmax(210px,1fr) auto}
- main.game-screen>.stage,.game-screen .scene-layout>.stage{min-height:210px}
+ main.game-screen>.stage{--plot-min-height:210px}
  main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(210px,1fr) auto}
  main.game-screen .queue-pip{width:18px;height:19px}
  main.game-screen>.toolbar,main.game-screen>header,main.game-screen>.planning-footer{padding:3px 6px}
@@ -1074,7 +1098,7 @@ main.game-screen[data-tray-rail=true],main.game-screen[data-tray-rail=true][data
  height:100dvh;min-height:390px;grid-template-columns:minmax(0,1fr) clamp(225px,28vw,260px);
  grid-template-areas:"heading heading" "tools tools" "scene tray" "launch launch";grid-template-rows:auto auto minmax(210px,1fr) auto
 }
-main.game-screen[data-tray-rail=true] .scene-layout>.stage{min-height:210px}
+main.game-screen[data-tray-rail=true]>.stage{--plot-min-height:210px}
 main.game-screen[data-tray-rail=true]>.anchor-tray{grid-area:tray;display:flex;flex-direction:column;align-items:stretch;justify-content:start;flex-wrap:nowrap;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:7px;gap:6px;border-radius:10px}
 main.game-screen[data-tray-rail=true] .anchor-tray-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
 main.game-screen[data-tray-rail=true] .anchor-parts{display:grid;grid-template-columns:minmax(0,1fr);flex:none;gap:5px}

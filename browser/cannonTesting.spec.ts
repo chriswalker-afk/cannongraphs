@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {enterFree,openCannon,openFree} from './helpers/programming';
+import {defaultPipLook,pipArtColours} from '../src/game/pipCosmetics';
 
 async function enterLevel(page:Page,world:number,mode:number,index:number){
  await page.goto('/');
@@ -39,6 +40,7 @@ test('a relay cannon can be tested first and only failed flights use a Pip',asyn
  await expect(dottedGraph(page)).toHaveAttribute('d',failedPath!);
  await testButton.click();
  await expect(feedback).toContainText('reached the exit and returned to the queue');
+ await expect(page.locator('#feedback-pip .pip-body > path').first()).toHaveAttribute('fill',pipArtColours(defaultPipLook,1).fur);
  await expect(queue).toContainText('4 waiting');
  await expect(cannon(page,'B')).toHaveAttribute('data-status','tested');
  await expect(cannon(page,'A')).toHaveAttribute('data-status','empty');
@@ -66,26 +68,34 @@ test('a relay cannon can be tested first and only failed flights use a Pip',asyn
  await expect(dottedGraph(page)).toHaveCount(0);
 });
 
-test('Ace shows the failed equation and dotted curve above the grid on compact screens',async({page})=>{
+test('the fired Pip reports the failed equation inside the scene without covering the grid',async({page})=>{
  await page.setViewportSize({width:390,height:844});
  await enterLevel(page,3,2,0);
  await openFree(page,'A');
  await page.locator('#equation-input').fill('x² + 1');
  const testButton=page.getByRole('button',{name:'Test cannon A'});
  await testButton.click();
- const panel=page.locator('#flight-feedback');
+ const panel=page.locator('.stage > #flight-feedback');
  await expect(page.locator('#last-attempt-equation')).toHaveText('y = x² + 1');
+ await expect(panel.locator('#feedback-pip .pip-body')).toBeVisible();
  await expect(page.locator('#flight-hint')).toBeHidden();
  await expect(page.locator('#graph-preview')).toBeHidden();
  await expect(dottedGraph(page)).toBeVisible();
- for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+ for(const viewport of [{width:390,height:844},{width:844,height:390},{width:320,height:568}]){
   await page.setViewportSize(viewport);
+  await expect(page.locator('.stage')).toHaveAttribute('data-feedback-placement',viewport.width>=660?'beside':'below');
+  await panel.scrollIntoViewIfNeeded();
   await expect(panel).toBeInViewport();
-  const feedbackBox=(await panel.boundingBox())!,plotBox=(await page.locator('.stage').boundingBox())!;
-  expect(feedbackBox.y+feedbackBox.height).toBeLessThanOrEqual(plotBox.y);
-  expect(plotBox.height).toBeGreaterThanOrEqual(210);
-  const axisLabel=(await page.locator('.stage svg').getByText('x',{exact:true}).boundingBox())!;
-  expect(axisLabel.y+axisLabel.height).toBeLessThanOrEqual(plotBox.y+plotBox.height);
+  const sceneBox=(await page.locator('.stage').boundingBox())!,feedbackBox=(await panel.boundingBox())!;
+  expect(feedbackBox.x).toBeGreaterThanOrEqual(sceneBox.x);
+  expect(feedbackBox.y).toBeGreaterThanOrEqual(sceneBox.y);
+  expect(feedbackBox.x+feedbackBox.width).toBeLessThanOrEqual(sceneBox.x+sceneBox.width);
+  expect(feedbackBox.y+feedbackBox.height).toBeLessThanOrEqual(sceneBox.y+sceneBox.height);
+  for(const element of [page.locator('[data-graph-plane]'),page.locator('.stage > svg').getByText('x',{exact:true}),cannon(page,'A'),page.locator('[data-inspect="exit"]')]){
+   const box=(await element.boundingBox())!;
+   const clear=box.x+box.width<=feedbackBox.x||box.y+box.height<=feedbackBox.y;
+   expect(clear).toBe(true);
+  }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
  }
  for(const waiting of [1,0]){

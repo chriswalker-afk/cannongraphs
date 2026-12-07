@@ -11,6 +11,7 @@ import {browserCustomWorkshopStore,type CustomRun} from './game/customLevels';
 import {mountCustomWorkshop} from './ui/customWorkshop';
 import {mountCustomLibrary} from './ui/customLibrary';
 import {mountScene} from './rendering/scene';
+import {createPip,type PipSprite} from './rendering/pip';
 import {mountCannonParameterEditor,type EditorMemory} from './ui/cannonParameterEditor';
 import {popupPosition,foundryPopupWidth,foundryPopupPosition} from './ui/popupPosition';
 import {cannonTypes} from './game/cannons';
@@ -117,25 +118,31 @@ function mountLevel(level:Level,mode:LearningMode,tutorialReturn?:TutorialReturn
  const theme=()=>audio.setTheme(level.world as MusicTheme);
  cleanup();theme();if(!customRun&&!practiceDemo){lastLevel=tutorialReturn?.level??level;lastMode=tutorialReturn?.mode??mode;worldCategory=lastLevel.world===7||lastLevel.anchorPuzzle?'broken':'normal';}
  const policy=modePolicy(mode),budget=modeBudget(mode,level),look=lookStore.read(earnedAchievementIds(progressStore.read())),cannonLook=cannonStore.read(earnedAchievementIds(progressStore.read()));
+const feedbackMarkup=`<div id="flight-feedback" class="flight-feedback" hidden>
+ ${tutorialReturn?'':'<svg id="feedback-pip" class="feedback-pip" viewBox="-.31 -.35 .62 .63" aria-hidden="true" focusable="false"></svg>'}
+ <div class="feedback-bubble">
+  <div class="feedback-copy">
+   <div class="flight-summary" role="status" aria-label="Pip flight report">
+    <p id="flight-result" class="flight-result"></p>
+    <p id="last-attempt" class="last-attempt" hidden>
+     <span id="last-attempt-label" class="last-attempt-label"></span>
+     <strong id="last-attempt-equation"></strong>
+     <small id="last-attempt-visibility" hidden>No curve in the grid</small>
+    </p>
+   </div>
+   <aside id="flight-hint" class="flight-hint" aria-label="Mathematical feedback" hidden></aside>
+  </div>
+ </div>
+</div>`;
 const stageMarkup=`<section class="stage" aria-label="Game scene">
   <div id="level-resolution" class="level-resolution" role="region" aria-labelledby="resolution-heading" hidden><div class="resolution-icon" aria-hidden="true" id="resolution-icon"></div><h2 id="resolution-heading" tabindex="-1"></h2><div id="resolution-stars" class="resolution-stars" role="img" aria-label=""></div><p id="resolution-detail"></p><p id="resolution-gems" class="resolution-gems" hidden></p><p id="resolution-record" class="resolution-record" hidden></p><p id="resolution-achievements" class="resolution-achievements" hidden></p><div class="resolution-actions"><button id="replay-level" type="button"></button><button id="next-level" type="button" hidden>Next level →</button></div></div>
+  ${tutorialReturn?'':feedbackMarkup}
  </section>`;
-const feedbackMarkup=`<div id="flight-feedback" class="flight-feedback" hidden>
- <div class="flight-summary" role="status">
-  <p id="flight-result" class="flight-result"></p>
-  <p id="last-attempt" class="last-attempt" hidden>
-   <span id="last-attempt-label" class="last-attempt-label"></span>
-   <strong id="last-attempt-equation"></strong>
-   <small id="last-attempt-visibility" hidden>No curve in the grid</small>
-  </p>
- </div>
- <aside id="flight-hint" class="flight-hint" aria-label="Mathematical feedback" hidden></aside>
-</div>`;
-app.innerHTML=`<main class="game-screen"><header><div class="brand"><button class="brand-mark home-return" id="home-return" type="button" aria-label="Return to home" title="Return to home (leaves this run)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11 12 3l9 8M5.5 10v10h5v-6h3v6h5V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><h1>Cannon Graphs!</h1><p id="world-label"></p><p id="level-objective" class="level-objective"></p></div></div><div id="pip-queue" class="pip-queue" role="group" aria-label="Pips ready"></div><button class="game-level-menu" id="level-menu" type="button" title="Choose levels (leaves this run)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1.4" fill="currentColor"/></svg><span>Levels</span></button><button class="sound-settings game-sound-settings" id="sound-settings" type="button" aria-label="Sound settings">♪ Off</button></header><div class="toolbar"><div id="inspect-info" role="status" tabindex="0" aria-label="Coordinate inspection">Click a cannon to program it. Hover or focus an object to inspect it.</div><button type="button" id="graph-preview" class="graph-preview-toggle" aria-pressed="false" hidden>Show graph</button><span id="gem-readout" class="gem-readout" role="status" hidden></span><button id="tutorial-help" class="motion-mode" type="button" hidden>Flight School tutorial</button><button id="motion-mode" class="motion-mode" type="button">Motion</button><div class="camera-tools" role="group" aria-label="View controls"><button id="pan-left" aria-label="Pan left" title="Pan left">←</button><button id="pan-up" aria-label="Pan up" title="Pan up">↑</button><button id="pan-down" aria-label="Pan down" title="Pan down">↓</button><button id="pan-right" aria-label="Pan right" title="Pan right">→</button><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><output id="zoom-readout">100%</output><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="zoom-reset" aria-label="Reset view" title="Reset view">↺</button></div></div>${tutorialReturn?stageMarkup:`<div class="scene-layout">${feedbackMarkup}${stageMarkup}</div>`}<section id="cannon-popup" class="cannon-popup" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden><div class="popup-heading"><h2 id="popup-title" tabindex="0" title="Drag to move, or use the arrow keys"></h2><button type="button" id="popup-close" aria-label="Close cannon editor">×</button></div><div id="popup-editor"></div>
+app.innerHTML=`<main class="game-screen"><header><div class="brand"><button class="brand-mark home-return" id="home-return" type="button" aria-label="Return to home" title="Return to home (leaves this run)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 11 12 3l9 8M5.5 10v10h5v-6h3v6h5V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><h1>Cannon Graphs!</h1><p id="world-label"></p><p id="level-objective" class="level-objective"></p></div></div><div id="pip-queue" class="pip-queue" role="group" aria-label="Pips ready"></div><button class="game-level-menu" id="level-menu" type="button" title="Choose levels (leaves this run)"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="14" y="3" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="3" y="14" width="7" height="7" rx="1.4" fill="currentColor"/><rect x="14" y="14" width="7" height="7" rx="1.4" fill="currentColor"/></svg><span>Levels</span></button><button class="sound-settings game-sound-settings" id="sound-settings" type="button" aria-label="Sound settings">♪ Off</button></header><div class="toolbar"><div id="inspect-info" role="status" tabindex="0" aria-label="Coordinate inspection">Click a cannon to program it. Hover or focus an object to inspect it.</div><button type="button" id="graph-preview" class="graph-preview-toggle" aria-pressed="false" hidden>Show graph</button><span id="gem-readout" class="gem-readout" role="status" hidden></span><button id="tutorial-help" class="motion-mode" type="button" hidden>Flight School tutorial</button><button id="motion-mode" class="motion-mode" type="button">Motion</button><div class="camera-tools" role="group" aria-label="View controls"><button id="pan-left" aria-label="Pan left" title="Pan left">←</button><button id="pan-up" aria-label="Pan up" title="Pan up">↑</button><button id="pan-down" aria-label="Pan down" title="Pan down">↓</button><button id="pan-right" aria-label="Pan right" title="Pan right">→</button><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><output id="zoom-readout">100%</output><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="zoom-reset" aria-label="Reset view" title="Reset view">↺</button></div></div>${stageMarkup}<section id="cannon-popup" class="cannon-popup" role="dialog" aria-modal="false" aria-labelledby="popup-title" hidden><div class="popup-heading"><h2 id="popup-title" tabindex="0" title="Drag to move, or use the arrow keys"></h2><button type="button" id="popup-close" aria-label="Close cannon editor">×</button></div><div id="popup-editor"></div>
  <div id="cannon-test-actions" class="cannon-test-actions"${tutorialReturn?' hidden':''}>
   <button id="test-cannon" type="button" aria-describedby="cannon-test-cost" disabled>Test cannon</button>
   <small id="cannon-test-cost"${policy.unlimited?' hidden':''}>Misses cost 1 Pip</small>
- </div><div class="popup-nav"><button type="button" id="previous-cannon">← Previous cannon</button><button type="button" id="next-cannon">Next cannon →</button><button type="button" id="popup-done">Done ✓</button></div></section><footer class="planning-footer"><div class="planning-editor"><div class="program-summary"><button type="button" id="edit-cannons">Edit cannons</button><span id="plan-ready" role="status"></span><div class="halo-legend" aria-label="Cannon programming status"><span data-status="empty">Unprogrammed</span><span data-status="ready">Programmed</span><span data-status="revise">Failed</span><span data-status="tested">Successful</span></div></div>${tutorialReturn?feedbackMarkup:''}</div><div class="launch-panel"><button id="launch" class="launch" disabled>▶ Launch</button><button id="restart-level" class="restart-level" type="button">↺ Restart</button><small id="phase-label" aria-live="off">Planning</small></div></footer></main>`;
+ </div><div class="popup-nav"><button type="button" id="previous-cannon">← Previous cannon</button><button type="button" id="next-cannon">Next cannon →</button><button type="button" id="popup-done">Done ✓</button></div></section><footer class="planning-footer"><div class="planning-editor"><div class="program-summary"><button type="button" id="edit-cannons">Edit cannons</button><span id="plan-ready" role="status"></span><div class="halo-legend" aria-label="Cannon programming status"><span data-status="empty">Unprogrammed</span><span data-status="ready">Programmed</span><span data-status="revise">Failed</span><span data-status="tested">Successful</span></div></div>${tutorialReturn?feedbackMarkup:''}</div><div class="launch-panel"><button id="launch" class="launch" disabled>▶ Launch</button><button id="restart-level" class="restart-level" type="button">↺ Restart</button><small id="phase-label" aria-live="polite">Planning</small></div></footer></main>`;
 const world=anchorDemo||customRun||liftDemo?worlds[level.world-1]:worldForLevel(lastLevel!.id)!,position=customRun||practiceDemo?{index:0,total:0}:levelPosition(lastLevel!.id)!,following=practiceDemo||customRun?undefined:tutorialReturn?.level??nextLevel(level.id);
 app.querySelector('main')!.dataset.world=String(world.number);app.querySelector('main')!.dataset.mode=mode;
 if(level.cannons.some(c=>c.lift))app.querySelector('main')!.dataset.hasLifts='true';
@@ -153,7 +160,10 @@ let repositionPopup=()=>{},refreshCoach=()=>{};
 let linearHelp:ReturnType<typeof mountLinearHelpNotebook>|undefined;
 let workingPad:ReturnType<typeof mountWorkingPad>|undefined;
 const stage=app.querySelector<HTMLElement>('.stage')!;
-const scene=mountScene(stage,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onCoordinateStored:coordinate=>workingPad?.addCoordinate(coordinate),onCoordinateUse:coordinate=>workingPad?.useCoordinate(coordinate),onViewChange:()=>{repositionPopup();refreshCoach();linearHelp?.position();workingPad?.position();}});
+const feedback=app.querySelector<HTMLElement>('#flight-feedback')!;
+const feedbackPip=feedback.querySelector<SVGSVGElement>('#feedback-pip');
+let speakingPip:PipSprite|undefined;
+const scene=mountScene(stage,level,{in:button('zoom-in'),out:button('zoom-out'),reset:button('zoom-reset'),left:button('pan-left'),right:button('pan-right'),up:button('pan-up'),down:button('pan-down'),readout:document.querySelector('#zoom-readout')!,info:document.querySelector('#inspect-info')!,feedback:tutorialReturn?undefined:feedback,onCannonSelect:chooseCannon,onLiftMove:movePlatform,onAnchorSelect:id=>anchorTray?.chooseMount(id),onAnchorPartSelect:id=>anchorTray?.choosePart(id),mode,look,cannonLook,onSound:audio.play,budget,reducedMotion,onCoordinateStored:coordinate=>workingPad?.addCoordinate(coordinate),onCoordinateUse:coordinate=>workingPad?.useCoordinate(coordinate),onViewChange:()=>{repositionPopup();refreshCoach();linearHelp?.position();workingPad?.position();}});
 
 const levelMenu=button('level-menu');levelMenu.setAttribute('aria-label',customRun?(customRun.kind==='test'?'Return to Level Workshop':'Return to Custom Levels'):'Choose levels; current level '+position.index+' of '+world.name+'. Leaves this run.');if(anchorDemo){levelMenu.querySelector('span')!.textContent='Salvage';levelMenu.setAttribute('aria-label','Return to Salvage Yard tests');levelMenu.title='Return to Salvage Yard tests';}if(liftDemo){levelMenu.querySelector('span')!.textContent='Foundry';levelMenu.setAttribute('aria-label','Return to Broken Foundry');levelMenu.title='Return to Broken Foundry';}if(customRun){levelMenu.querySelector('span')!.textContent=customRun.kind==='test'?'Workshop':'Custom levels';levelMenu.title=levelMenu.getAttribute('aria-label')!;}
 const editorRoot=app.querySelector<HTMLElement>('#popup-editor')!,popup=app.querySelector<HTMLElement>('#cannon-popup')!,popupTitle=app.querySelector<HTMLElement>('#popup-title')!;
@@ -246,8 +256,13 @@ function positionPopup(){
  if(popup.hidden)return;
  const area=stage.getBoundingClientRect(),viewport=window.visualViewport;
  const vx=viewport?.offsetLeft??0,vy=viewport?.offsetTop??0,vw=viewport?.width??innerWidth,vh=viewport?.height??innerHeight;
- const margin=8,left=Math.max(vx+margin,area.left+margin),right=Math.min(vx+vw-margin,area.right-margin);
- const top=Math.max(vy+margin,area.top+margin),bottom=Math.min(vy+vh-margin,area.bottom-margin);
+ const margin=8,left=Math.max(vx+margin,area.left+margin),top=Math.max(vy+margin,area.top+margin);
+ let right=Math.min(vx+vw-margin,area.right-margin),bottom=Math.min(vy+vh-margin,area.bottom-margin);
+ if(!tutorialReturn&&!feedback.hidden){
+  const bubble=feedback.getBoundingClientRect();
+  if(stage.dataset.feedbackPlacement==='beside'&&bubble.left-margin-left>=220)right=Math.min(right,bubble.left-margin);
+  if(stage.dataset.feedbackPlacement==='below'&&bubble.top-margin-top>=180)bottom=Math.min(bottom,bubble.top-margin);
+ }
  const lessonPanel=app.querySelector<HTMLElement>('#tutorial-coach'),lessonBox=lessonPanel?.getBoundingClientRect();
  const docked=!!lessonBox&&(lessonBox.left>=area.right-2||lessonBox.top>=area.bottom-2)&&lessonBox.width>=245&&lessonBox.height>=180&&lessonBox.top>=vy-1&&lessonBox.bottom<=vy+vh+1;
  popup.dataset.rail=String(docked);
@@ -288,12 +303,12 @@ nextCannon.addEventListener('click',()=>{const ids=mountedIds(),id=ids[ids.index
 button('popup-close').addEventListener('click',()=>closePopup(true));button('popup-done').addEventListener('click',()=>closePopup(true));
 editCannons.addEventListener('click',()=>chooseCannon(plan.find(e=>!e.equation&&!e.unplaced)?.id??selected));
 popup.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePopup(true);}});
-stage.addEventListener('pointerdown',e=>{if(!(e.target as Element).closest('.coordinate-bubble,.coordinate-notes,[data-inspect],[data-lift-handle],[data-anchor-move],[data-mount-id]'))closePopup();});
+stage.addEventListener('pointerdown',e=>{if(!(e.target as Element).closest('.flight-feedback,.coordinate-bubble,.coordinate-notes,[data-inspect],[data-lift-handle],[data-anchor-move],[data-mount-id]'))closePopup();});
 const popupObserver=new ResizeObserver(positionPopup);popupObserver.observe(popup);
 window.addEventListener('resize',positionPopup);window.addEventListener('scroll',positionPopup,true);window.visualViewport?.addEventListener('resize',positionPopup);window.visualViewport?.addEventListener('scroll',positionPopup);
 const queue=mountPipQueue(app.querySelector<HTMLElement>('#pip-queue')!,budget,look);
 const homeButton=button('home-return'),launchButton=button('launch'),restartButton=button('restart-level'),replay=button('replay-level'),advance=button('next-level');
-const feedback=app.querySelector<HTMLElement>('#flight-feedback')!,status=app.querySelector<HTMLElement>('#flight-result')!,phaseLabel=app.querySelector<HTMLElement>('#phase-label')!;
+const status=app.querySelector<HTMLElement>('#flight-result')!,phaseLabel=app.querySelector<HTMLElement>('#phase-label')!;
 const lastAttempt=app.querySelector<HTMLElement>('#last-attempt')!,attemptLabel=app.querySelector<HTMLElement>('#last-attempt-label')!;
 const attemptEquation=app.querySelector<HTMLElement>('#last-attempt-equation')!,attemptVisibility=app.querySelector<HTMLElement>('#last-attempt-visibility')!;
 const resolution=app.querySelector<HTMLElement>('#level-resolution')!,heading=app.querySelector<HTMLElement>('#resolution-heading')!,detail=app.querySelector<HTMLElement>('#resolution-detail')!,icon=app.querySelector<HTMLElement>('#resolution-icon')!;
@@ -347,7 +362,7 @@ function sync(){
  const editable=canPlan(state),terminal=isTerminal(state),success=state.phase==='success';
  updateCompletion();
  const ready=countReady(plan);
- if(!editable&&(document.activeElement===launchButton||document.activeElement===testCannon))stage.querySelector('svg')?.focus({preventScroll:true});
+ if(!editable&&(document.activeElement===launchButton||document.activeElement===testCannon))stage.querySelector<SVGSVGElement>(':scope > svg')?.focus({preventScroll:true});
  if(!editable)closePopup();
  linearHelp?.update(level,selected,editable);
  const readyText=ready+' / '+plan.length+' programmed';if(planReady.textContent!==readyText)planReady.textContent=readyText;
@@ -363,7 +378,9 @@ levelMenu.disabled=state.phase==='launching'||state.phase==='celebrating';homeBu
  editorRoot.querySelectorAll<HTMLInputElement|HTMLButtonElement|HTMLSelectElement>('input,button,select').forEach(e=>{e.disabled=!editable;});
  restartButton.disabled=state.phase==='launching'||state.phase==='celebrating';
  queue.update(state);scene.setWaitingCrew(state.waiting);motionButton.disabled=state.phase==='launching'||state.phase==='celebrating';updateGemReadout();
- phaseLabel.textContent=({planning:'Planning',launching:'Launching…',retry:'Adjust and retry',celebrating:'Rapid fire!',success:'Level complete',gameOver:'No Pips left'} as const)[state.phase];
+ const phaseText=state.active?.scope==='cannon'?'Testing '+state.active.result.cannonId+'…':
+  ({planning:'Planning',launching:'Launching…',retry:'Adjust and retry',celebrating:'Rapid fire!',success:'Level complete',gameOver:'No Pips left'} as const)[state.phase];
+ if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
  resolution.hidden=!terminal;
  advance.hidden=!success||(!following&&!customRun&&!practiceDemo);
  advance.textContent=anchorDemo?(following?'Next puzzle →':'More puzzles →'):liftDemo?(following?'Next puzzle →':'More puzzles →'):customRun?(customRun.kind==='test'?'Return to workshop →':'Return to custom levels →'):tutorialReturn?'Start level 1 →':following&&following.world!==level.world?'Next world →':'Next level →';
@@ -404,10 +421,13 @@ function celebrate(){
 }
 function showStatus(outcome:'flying'|'success'|'failure',message:string){
  feedback.hidden=false;feedback.dataset.outcome=outcome;status.textContent=message;
+ speakingPip?.setPose(outcome==='failure'?'disappointed':'excited');
+ if(!tutorialReturn)scene.layoutFlightFeedback();
 }
 function hideStatus(){
  feedback.hidden=true;delete feedback.dataset.outcome;status.textContent='';
  lastAttempt.hidden=true;scene.setLastAttemptGraph([]);hintView.update(null);
+ if(!tutorialReturn)scene.layoutFlightFeedback();
 }
 function refreshAfterEdit(){
  scene.clearFlight();
@@ -456,16 +476,20 @@ function fly(result:AttemptResult,equations:ReadonlyMap<string,CannonEquation>,s
  const id=next.active.id,cannonId=routeLegs(result).at(-1)!.cannonId;
  const passed=scope==='cannon'?reachedDestination(result):result.event.kind==='exit';
  scene.setWaitingCrew(next.waiting);
- if(!scene.playFlight(result,()=>{
+ if(!scene.playFlight(result,variant=>{
   const resolved=finishAttempt(state,id);if(resolved===state)return;
   state=resolved;if(state.phase==='gameOver')audio.play('gameover');plan=recordFlightEvidence(plan,launched,result);
+  if(feedbackPip){
+   feedbackPip.replaceChildren();
+   speakingPip=createPip(feedbackPip,variant,look);
+  }
   if(policy.hints&&!tutorialReturn){
    feedbackHistory=recordAttemptFeedback(feedbackHistory,id,level,result,equations,mode==='cadet'?2:1);
    hintView.update(feedbackHistory.latest);
   }
   if(scope==='cannon'&&passed){
    const destination=result.event.kind==='cannon'?'cannon '+result.event.cannonId:'the exit';
-   showStatus('success','Cannon '+cannonId+' passed its test. The Pip reached '+destination+' and returned to the queue.');
+   showStatus('success','Cannon '+cannonId+' passed its test. I reached '+destination+' and returned to the queue.');
   }else{
    const prefix=scope==='cannon'&&mode!=='ace'?'Cannon '+cannonId+' — ':'';
    const cost=scope==='cannon'&&!policy.unlimited&&result.event.kind!=='misfire'?' One Pip used.':'';
@@ -476,9 +500,9 @@ function fly(result:AttemptResult,equations:ReadonlyMap<string,CannonEquation>,s
   }
   sync();
   if(state.phase==='celebrating')celebrate();
-  else if(isTerminal(state))heading.focus();
   else{
-   selectCannon(cannonId);sync();scene.focusCannon(selected);
+   if(isTerminal(state))heading.focus();
+   else{selectCannon(cannonId);sync();scene.focusCannon(selected);}
    if(!tutorialReturn)feedback.scrollIntoView({block:'nearest',behavior:'auto'});
   }
  },ids=>{if(state.active?.id===id){liveGemCount=ids.length;updateGemReadout();}})){
@@ -486,7 +510,8 @@ function fly(result:AttemptResult,equations:ReadonlyMap<string,CannonEquation>,s
   return;
  }
  state=next;liveGemCount=0;hideStatus();
- showStatus('flying',scope==='cannon'?'Testing cannon '+cannonId+'…':'Here we go!');sync();
+ if(tutorialReturn)showStatus('flying','Here we go!');
+ sync();
  const rect=stage.getBoundingClientRect();
  if(rect.top<0||rect.bottom>window.innerHeight)stage.scrollIntoView({block:'nearest',behavior:'auto'});
 }

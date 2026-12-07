@@ -53,14 +53,16 @@ function el(tag:string,attrs:Record<string,string|number>={},parent?:Element,con
 const fmt=(n:number)=>String(Number(n.toFixed(4)));
 const coord=(p:Point)=>'('+fmt(p.x)+', '+fmt(p.y)+')';
 
-export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButtonElement;in:HTMLButtonElement;reset:HTMLButtonElement;left:HTMLButtonElement;right:HTMLButtonElement;up:HTMLButtonElement;down:HTMLButtonElement;readout:HTMLElement;info:HTMLElement;onCannonSelect?:(id:string)=>void;onLiftMove?:(id:string,y:number)=>void;onAnchorSelect?:(id:string)=>void;onAnchorPartSelect?:(id:string)=>void;mode?:LearningMode;look?:PipLook;cannonLook?:CannonLook;onSound?:(sound:SoundEffect)=>void;budget?:number;reducedMotion?:()=>boolean;onViewChange?:()=>void;onCoordinateStored?:(coordinate:StoredCoordinate)=>void;onCoordinateUse?:(coordinate:StoredCoordinate)=>void}){
+export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButtonElement;in:HTMLButtonElement;reset:HTMLButtonElement;left:HTMLButtonElement;right:HTMLButtonElement;up:HTMLButtonElement;down:HTMLButtonElement;readout:HTMLElement;info:HTMLElement;feedback?:HTMLElement;onCannonSelect?:(id:string)=>void;onLiftMove?:(id:string,y:number)=>void;onAnchorSelect?:(id:string)=>void;onAnchorPartSelect?:(id:string)=>void;mode?:LearningMode;look?:PipLook;cannonLook?:CannonLook;onSound?:(sound:SoundEffect)=>void;budget?:number;reducedMotion?:()=>boolean;onViewChange?:()=>void;onCoordinateStored?:(coordinate:StoredCoordinate)=>void;onCoordinateUse?:(coordinate:StoredCoordinate)=>void}){
  const policy=modePolicy(controls.mode??'pilot');let supports=levelSupports(level);
  const hasLifts=level.cannons.some(c=>c.lift),hasAnchors=!!level.anchorPuzzle;
  const tutorial=stage.closest('main')?.dataset.tutorial==='true';
  const program=tutorial?'Select a cannon to program it.':'Select a cannon to program or test it.';
  const guidance=()=>hasAnchors?'Choose a cannon, then a mount. Select a mounted cannon to edit or test it.':hasLifts?'Drag a striped platform to move it. Select a cannon to see its equation or test it.':program+(policy.coordinates?' Hover or focus an object to inspect it.':' Read coordinates from the axes.');
- const svg=el('svg',{role:'group',tabindex:'-1','aria-label':(policy.coordinates?'Coordinate playground. Inspect marked objects for coordinates.':'Coordinate playground. Read marked positions from the axes. Object descriptions provide nonvisual access.')+(hasAnchors?' Select a cannon in the tray, then choose an empty mount.':hasLifts?' Drag striped decks or use their arrow keys to move broken cannons.':'')+' Drag the background or use arrows to pan when zoomed.'},stage) as SVGSVGElement;
- let viewport:Viewport={width:960,height:620,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,960,620):Math.max(22,foundryPadding(level.bounds,960,620))},camera:Camera=initialCamera(level.bounds);
+ const svg=el('svg',{role:'group',tabindex:'-1','aria-label':(policy.coordinates?'Coordinate playground. Inspect marked objects for coordinates.':'Coordinate playground. Read marked positions from the axes. Object descriptions provide nonvisual access.')+(hasAnchors?' Select a cannon in the tray, then choose an empty mount.':hasLifts?' Drag striped decks or use their arrow keys to move broken cannons.':'')+' Drag the background or use arrows to pan when zoomed.'}) as SVGSVGElement;
+ stage.prepend(svg);
+ let sceneSize={width:960,height:620};
+ let viewport:Viewport={...sceneSize,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,960,620):Math.max(22,foundryPadding(level.bounds,960,620))},camera:Camera=initialCamera(level.bounds);
  let t=cameraTransform(level.bounds,viewport,camera),pinned:string|undefined,hovered:string|undefined,focused:string|undefined;
  let inspections=new Map<string,Inspection>(),tooltip:SVGGElement;
  let drag:{id:number;x:number;y:number}|undefined,liftDrag:{pointer:number;id:string;offset:number}|undefined;
@@ -177,7 +179,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  let runReduced=false;
  function setWaitingCrew(waiting:number){crewWaiting=waiting;crew?.update(waiting);}
  let barrels=new Map<string,Element>(),visual:ReturnType<typeof createLaunchVisual>|undefined;
- let active:{result:AttemptResult;started:number;elapsed:number;reduced:boolean;variant:number;boardingFrom?:Point;done:()=>void;gemTimeline:readonly TimedGemHit[];gemIds:readonly string[];onGems?:(ids:readonly string[])=>void}|undefined,animationId=0;
+ let active:{result:AttemptResult;started:number;elapsed:number;reduced:boolean;variant:number;boardingFrom?:Point;done:(variant:number)=>void;gemTimeline:readonly TimedGemHit[];gemIds:readonly string[];onGems?:(ids:readonly string[])=>void}|undefined,animationId=0;
  let gemTargets=new Map<string,Element>();
  let lastResult:AttemptResult|undefined,trace:SVGGElement|undefined,marker:SVGGElement|undefined;
  let rapid:{result:AttemptResult;schedule:RapidSchedule;started:number;elapsed:number;variantOffset:number;progress:(counts:RapidCounts)=>void;done:()=>void}|undefined;
@@ -264,11 +266,11 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   const ids=gemsAt(active.gemTimeline,active.elapsed);
   if(ids.length!==active.gemIds.length){active.gemIds=ids;active.onGems?.(ids);}
   if(active.elapsed>=routeDuration(active.result,active.reduced)){
-   const finished=active;lastResult=finished.result;active=undefined;animationId=0;paintAttempt();finished.done();return;
+   const finished=active;lastResult=finished.result;active=undefined;animationId=0;paintAttempt();finished.done(finished.variant);return;
   }
   paintAttempt();animationId=requestAnimationFrame(step);
  }
- function playFlight(result:AttemptResult,done:()=>void,onGems?:(ids:readonly string[])=>void):boolean{
+ function playFlight(result:AttemptResult,done:(variant:number)=>void,onGems?:(ids:readonly string[])=>void):boolean{
   if(active||rapid)return false;
   lastResult=undefined;const reduced=runReduced=reducedMotion(),variant=departingIndex(crewTotal,crewWaiting),boardingFrom=crew?.positions[variant];
   if(launchParent){launchParent.replaceChildren();visual=createLaunchVisual(launchParent,controls.look,controls.cannonLook,variant);}
@@ -311,7 +313,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   const focusedGrip=svg.contains(document.activeElement)?document.activeElement?.getAttribute('data-anchor-move'):null;
   const focusedLift=svg.contains(document.activeElement)?document.activeElement?.getAttribute('data-lift-handle'):null;
   const focusedId=svg.contains(document.activeElement)?document.activeElement?.getAttribute('data-inspect'):null;
-  const {width:W,height:H}=viewport,q=plot();
+  const {width:W,height:H}=sceneSize,q=plot();
   t=cameraTransform(level.bounds,viewport,camera);camera={zoom:t.zoom,center:t.center};
   svg.setAttribute('viewBox','0 0 '+W+' '+H);
   svg.replaceChildren();inspections=new Map();hovered=focused=undefined;barrels=new Map();cannonTargets=new Map();gemTargets=new Map();visual=undefined;trace=undefined;marker=undefined;rapidVisual=undefined;rapidParent=undefined;crew=undefined;launchParent=undefined;flightTrail=undefined;tracePaths.clear();
@@ -335,6 +337,12 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   const b=level.bounds,p=t.toScreen,v=t.visible,scale=t.scale;
   const loX=Math.max(b.minX,v.minX),hiX=Math.min(b.maxX,v.maxX),loY=Math.max(b.minY,v.minY),hiY=Math.min(b.maxY,v.maxY);
   const tl=p({x:b.minX,y:b.maxY}),br=p({x:b.maxX,y:b.minY});
+  const feedback=controls.feedback;
+  if(feedback&&!feedback.hidden&&stage.dataset.feedbackPlacement==='beside'){
+   const graphRight=Math.min(q.x+q.w,br.x),gap=Math.max(24,scale+10);
+   const inset=Math.max(12,W-feedback.offsetWidth-graphRight-gap);
+   stage.style.setProperty('--feedback-right',inset+'px');
+  }
   el('rect',{x:tl.x,y:tl.y,width:br.x-tl.x,height:br.y-tl.y,fill:foundry||salvage?'#fffdf4':'#fff','fill-opacity':foundry||salvage?.66:.13,stroke:foundry||salvage?'#78918a':'#527d92','stroke-opacity':foundry||salvage?.8:.4,'data-graph-plane':''},content);
   const supportLayer=el('g',{'data-layer':'anchor-supports','pointer-events':'none','aria-hidden':'true'},content);
   for(const support of supports)renderSupportArt(supportLayer,support,level.world,p,scale,controls.cannonLook);
@@ -412,7 +420,7 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   const bottom=Math.min(q.y+q.h,br.y),left=Math.max(q.x,tl.x);
   for(const x of xs){const s=p({x,y:0});el('text',{x:s.x,y:bottom+15,'text-anchor':'middle','font-size':11,fill:'#23475e','font-weight':650},svg,fmt(x));}
   for(const y of ys){const s=p({x:0,y});el('text',{x:left-8,y:s.y+4,'text-anchor':'end','font-size':11,fill:'#23475e','font-weight':650},svg,fmt(y));}
-  const right=Math.min(q.x+q.w,br.x),shortInset=H-bottom<30;
+  const right=Math.min(q.x+q.w,br.x),shortInset=viewport.height-bottom<30;
   el('text',{x:shortInset?right+13:right,y:bottom+(shortInset?15:28),'text-anchor':shortInset?'middle':'end','font-size':12,fill:'#23475e','font-weight':800},svg,'x');
   el('text',{x:left-8,y:Math.max(q.y,tl.y)-9,'text-anchor':'end','font-size':12,fill:'#23475e','font-weight':800},svg,'y');
   tooltip=el('g',{'pointer-events':'none','aria-hidden':'true','data-inspection-tooltip':''},svg) as SVGGElement;
@@ -463,8 +471,34 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
  const stop=(e:PointerEvent)=>{if(liftDrag?.pointer===e.pointerId)liftDrag=undefined;if(drag?.id===e.pointerId){drag=undefined;svg.classList.remove('dragging');}};
  svg.addEventListener('pointerup',stop);svg.addEventListener('pointercancel',stop);svg.addEventListener('lostpointercapture',stop);
  svg.addEventListener('keydown',e=>{if(e.key==='Escape'){pinned=hovered=focused=undefined;inspect();}});
- const observer=new ResizeObserver(()=>{const width=Math.round(stage.clientWidth),height=Math.round(stage.clientHeight);if(width<100||height<100||width===viewport.width&&height===viewport.height)return;viewport={width,height,padding:level.world===7||hasAnchors?foundryPadding(level.bounds,width,height):Math.max(22,foundryPadding(level.bounds,width,height))};draw();});
- observer.observe(stage);draw();
+ function layoutFlightFeedback(){
+  const width=stage.clientWidth,feedback=controls.feedback;
+  if(width<100)return;
+  const beside=width>=660;
+  if(feedback)stage.dataset.feedbackPlacement=beside?'beside':'below';
+  // The sky and scenery fill the stage. The camera fits the plot into the
+  // remaining space so the Pip and speech bubble sit clear of the graph.
+  const visible=feedback&&!feedback.hidden;
+  const belowSpace=visible&&!beside?feedback.offsetHeight+24:0;
+  stage.style.setProperty('--feedback-space',belowSpace+'px');
+  const height=stage.clientHeight;
+  if(height<100)return;
+  const plotWidth=visible&&beside?width-feedback.offsetWidth-24:width;
+  const plotHeight=height-belowSpace;
+  if(feedback){
+   stage.style.setProperty('--feedback-max-height',height-26+'px');
+   stage.style.setProperty('--scene-plot-width',plotWidth+'px');
+   stage.style.setProperty('--scene-plot-height',plotHeight+'px');
+  }
+  if(width===sceneSize.width&&height===sceneSize.height&&plotWidth===viewport.width&&plotHeight===viewport.height)return;
+  sceneSize={width,height};
+  const padding=foundryPadding(level.bounds,plotWidth,plotHeight);
+  viewport={width:plotWidth,height:plotHeight,padding:level.world===7||hasAnchors?padding:Math.max(22,padding)};
+  draw();
+ }
+ const observer=new ResizeObserver(layoutFlightFeedback);
+ observer.observe(stage);if(controls.feedback)observer.observe(controls.feedback);
+ draw();layoutFlightFeedback();
  function revealCannon(id:string){const target=cannonTargets.get(id);if(target?.getAttribute('tabindex')==='-1'){camera=initialCamera(level.bounds);draw();}}
  function focusCannon(id:string){revealCannon(id);(cannonTargets.get(id) as SVGElement|undefined)?.focus({preventScroll:true});}
  function cannonRect(id:string){return cannonTargets.get(id)?.getBoundingClientRect();}
@@ -474,6 +508,10 @@ export function mountScene(stage:HTMLElement,level:Level,controls:{out:HTMLButto
   const left=new DOMPoint(Math.max(q.x,a.x),Math.max(q.y,a.y)).matrixTransform(matrix),right=new DOMPoint(Math.min(q.x+q.w,b.x),Math.min(q.y+q.h,b.y)).matrixTransform(matrix);
   return {left:left.x,top:left.y,right:right.x,bottom:right.y};
  }
- function occupiedRects(){return Array.from(svg.querySelectorAll('[data-inspect].cannon-target,[data-inspect="exit"],[data-lift-grip],[data-mount-id]')).map(g=>g.getBoundingClientRect());}
- return {playFlight,playRapidFire,clearFlight,setLevelGeometry,setPlanningSelection,setPlanStatuses,setAnchorSelection,revealCannon,focusCannon,cannonRect,graphRect,occupiedRects,setTutorialGuides,setGraphPreview,setLastAttemptGraph,setWaitingCrew,destroy:()=>{notes?.destroy();observer.disconnect();if(animationId)cancelAnimationFrame(animationId);active=undefined;rapid=undefined;svg.remove();}};
+ function occupiedRects(){
+  const rects=Array.from(svg.querySelectorAll('[data-inspect].cannon-target,[data-inspect="exit"],[data-lift-grip],[data-mount-id]')).map(g=>g.getBoundingClientRect());
+  if(controls.feedback&&!controls.feedback.hidden)rects.push(controls.feedback.getBoundingClientRect());
+  return rects;
+ }
+ return {playFlight,playRapidFire,clearFlight,setLevelGeometry,setPlanningSelection,setPlanStatuses,setAnchorSelection,revealCannon,focusCannon,cannonRect,graphRect,occupiedRects,setTutorialGuides,setGraphPreview,setLastAttemptGraph,setWaitingCrew,layoutFlightFeedback,destroy:()=>{notes?.destroy();observer.disconnect();if(animationId)cancelAnimationFrame(animationId);active=undefined;rapid=undefined;svg.remove();}};
 }
