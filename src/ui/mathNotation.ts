@@ -1,4 +1,4 @@
-import {spokenEquality,type MathEquality,type MathExpr} from '../game/mathNotation';
+import {operator,row,spokenEquality,type MathEquality,type MathExpr} from '../game/mathNotation';
 const ns='http://www.w3.org/1998/Math/MathML';
 function el(tag:string,attrs:Record<string,string>={}):MathMLElement{
  const node=document.createElementNS(ns,tag);for(const [name,v] of Object.entries(attrs))node.setAttribute(name,v);
@@ -10,6 +10,11 @@ export function renderMathExpression(e:MathExpr):MathMLElement{
  if(e.kind==='row'){const node=el('mrow');node.append(...e.children.map(renderMathExpression));return node;}
  const node=el(e.kind==='fraction'?'mfrac':e.kind==='subscript'?'msub':'msup');
  node.append(renderMathExpression(e.first),renderMathExpression(e.second));return node;
+}
+export function renderInlineEquation(e:MathEquality,label=spokenEquality(e)):MathMLElement{
+ const math=el('math',{'aria-label':label});
+ math.append(renderMathExpression(row(e.left,operator('='),e.right)));
+ return math;
 }
 // The equal signs occupy their own column, including for stacked fractions.
 // Accessible names mirror the actual mathematical tree, never a hidden answer.

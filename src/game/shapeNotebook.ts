@@ -3,7 +3,7 @@ import type {Cannon,Level} from '../levels/schema';
 import type {LearningMode} from './learningModes';
 import {inventoryCannon} from '../levels/anchorSpec';
 import {equationCoefficients,parseFlightEquation,parseConstantExpression} from '../engine/equations/linear';
-import {exact,rational,add,subtract,multiply,divide,value,variable,number,operator,row,fraction,bracket,superscript,subscript,equality,unknown,type Rational,type MathExpr,type MathEquality} from './mathNotation';
+import {exact,rational,add,subtract,multiply,divide,value,variable,number,operator,row,fraction,bracket,superscript,subscript,equality,unknown,polynomial,type Rational,type MathExpr,type MathEquality} from './mathNotation';
 import type {NotebookHint} from './linearHelp';
 
 export type ConstraintKind='leading'|'root'|'roots'|'vertex';
@@ -22,14 +22,6 @@ const sum=(...items:MathExpr[])=>row(...items.flatMap((e,i)=>i?[plus,e]:[e]));
 const square=(v:Rational)=>multiply(v,v);
 const fx=(arg:MathExpr)=>row(f,bracket(arg));
 const shifted=(v:Rational)=>bracket(row(x,v.n<0n?plus:minus,value(v.n<0n?neg(v):v)));
-const polynomial=(coeffs:readonly Rational[],arg:MathExpr=x):MathExpr=>{
- const terms:MathExpr[]=[];
- coeffs.forEach((v,i)=>{if(!v.n)return;const p=coeffs.length-1-i,mag=v.n<0n?neg(v):v;
-  if(terms.length||v.n<0n)terms.push(v.n<0n?minus:plus);
-  if(!p||!same(mag,rational(1n)))terms.push(value(mag));
-  if(p)terms.push(p===2?sq(arg):arg);
- });return terms.length?row(...terms):value(zero);
-};
 const evaluate=(coeffs:readonly Rational[],arg:Rational)=>coeffs.reduce((acc,v)=>add(multiply(acc,arg),v),zero);
 const fail=(reason:string):CalculationResult=>({ok:false,reason});
 export function lockedShapeText(level:Level,source:Cannon):string|undefined{return source.lift?.lockedShape??inventoryCannon(level,source.id)?.lockedShape;}

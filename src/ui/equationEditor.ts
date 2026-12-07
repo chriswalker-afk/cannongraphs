@@ -1,34 +1,17 @@
-import {EquationError,isQuadratic,equationCoefficients,type RationalCoefficient} from '../engine/equations/linear';
+import {EquationError,isQuadratic} from '../engine/equations/linear';
 import {parseCannonEquation,isAdvanced,equationFamily,type CannonEquation} from '../engine/equations/advanced';
 import {buildLinearFlight,type LinearFlight} from '../engine/trajectories/linear';
 import type {Cannon,Level} from '../levels/schema';
 import {cannonTypes} from '../game/cannons';
 import {modePolicy,cadetGuidance,templates,type LearningMode} from '../game/learningModes';
 import {quadraticSegment,type QuadraticSegment} from '../engine/trajectories/quadratic';
+import {polynomialFlightNotation} from '../game/flightEquationNotation';
+import {renderInlineEquation} from './mathNotation';
 export interface EquationDraft {text:string;equation:CannonEquation|null;flight:LinearFlight|QuadraticSegment|null}
-const mathNS='http://www.w3.org/1998/Math/MathML';
-function mathNode(name:string,value?:string){const node=document.createElementNS(mathNS,name);if(value!==undefined)node.textContent=value;return node;}
-function magnitude(r:RationalCoefficient){
- const n=mathNode('mn',r.numerator.replace(/^-/,''));
- if(r.denominator==='1')return n;
- const f=mathNode('mfrac');f.append(n,mathNode('mn',r.denominator));return f;
-}
 function displayEquation(container:HTMLElement,e:CannonEquation|null){
  container.replaceChildren();if(!e)return;
- if(isAdvanced(e)&&!e.coefficients)return;
- const math=mathNode('math');math.setAttribute('aria-label','Equivalent '+equationFamily(e)+' equation');const row=mathNode('mrow');
- row.append(mathNode('mi','y'),mathNode('mo','='));
- const coefficients=isAdvanced(e)?e.coefficients!:equationCoefficients(e);let written=false;
- coefficients.forEach((r,i)=>{
-  const power=coefficients.length-i-1;
-  if(r.numerator==='0'&&(power!==0||written))return;
-  if(r.numerator.startsWith('-'))row.append(mathNode('mo','−'));else if(written)row.append(mathNode('mo','+'));
-  if(power===0||r.numerator.replace(/^-/,'')!==r.denominator)row.append(magnitude(r));
-  if(power===1)row.append(mathNode('mi','x'));
-  if(power>=2){const exponent=mathNode('msup');exponent.append(mathNode('mi','x'),mathNode('mn',String(power)));row.append(exponent);}
-  written=true;
- });
- math.append(row);container.append(math);
+ const notation=polynomialFlightNotation(e);
+ if(notation)container.append(renderInlineEquation(notation,'Equivalent '+equationFamily(e)+' equation'));
 }
 export function mountEquationEditor(root:HTMLElement,cannon:Cannon,level:Level,mode:LearningMode='pilot'){
  const family=cannon.type,style=cannonTypes[family],policy=modePolicy(mode);

@@ -38,11 +38,24 @@ export function value(r:Rational):MathExpr{
  return r.n<0n?row(operator('−'),magnitude):magnitude;
 }
 export const coordinate=(v:number)=>value(exact(v));
+export function polynomial(coefficients:readonly Rational[]):MathExpr{
+ const terms:MathExpr[]=[],x=variable('x');
+ for(const [index,coefficient] of coefficients.entries()){
+  if(coefficient.n===0n)continue;
+  const power=coefficients.length-1-index;
+  const negative=coefficient.n<0n,magnitude=negative?-coefficient.n:coefficient.n;
+  if(negative||terms.length)terms.push(operator(negative?'−':'+'));
+  if(power===0||magnitude!==coefficient.d)terms.push(value({n:magnitude,d:coefficient.d}));
+  if(power===1)terms.push(x);
+  if(power>1)terms.push(superscript(x,number(String(power))));
+ }
+ return terms.length?row(...terms):number('0');
+}
 export interface MathEquality {readonly left:MathExpr;readonly right:MathExpr}
 export const equality=(left:MathExpr,right:MathExpr):MathEquality=>({left,right});
 export function spoken(e:MathExpr):string{
  switch(e.kind){
- case 'atom':return ({'−':'minus','+':'plus','×':'times','=':'equals','?':'unknown','(':'open bracket',')':'close bracket'} as Record<string,string>)[e.text]??e.text;
+ case 'atom':return ({'−':'minus','+':'plus','×':'times','\u2062':'times','π':'pi','=':'equals','?':'unknown','(':'open bracket',')':'close bracket'} as Record<string,string>)[e.text]??e.text;
  case 'row':return e.children.map(spoken).join(' ');
  case 'root':return 'square root of '+spoken(e.radicand)+' end root';
  case 'fraction':return 'fraction '+spoken(e.first)+' over '+spoken(e.second)+' end fraction';
