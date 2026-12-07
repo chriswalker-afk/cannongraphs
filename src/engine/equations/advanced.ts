@@ -2,7 +2,13 @@ import {EquationError,parseCubicCoefficients,parseFlightEquation,evaluateEquatio
 import type {CannonType} from '../../game/cannons';
 export type AdvancedFamily=Exclude<CannonType,'linear'|'quadratic'>;
 type Primitive='inverse'|'exp'|'ln'|'sin'|'cos'|'tan';
-type Expr={kind:'number';value:number}|{kind:'x'}|{kind:'unary';op:string;arg:Expr}|{kind:'binary';op:string;left:Expr;right:Expr}|{kind:'call';name:string;arg:Expr};
+type Sign='+'|'-';
+export type FunctionExpression=
+ |{kind:'number';value:number;text:string}
+ |{kind:'x'}
+ |{kind:'unary';op:Sign;arg:FunctionExpression}
+ |{kind:'binary';op:Sign|'*'|'/'|'^';left:FunctionExpression;right:FunctionExpression}
+ |{kind:'call';name:string;arg:FunctionExpression};
 type Affine={m:number;c:number};
 interface Shape {primitive:Primitive;m:number;c:number;scale:number;shift:number}
 export interface AdvancedEquation {
@@ -53,28 +59,42 @@ class Parser{
  private peek(){return this.tokens[this.i];}
  private take(){return this.tokens[this.i++];}
  parse(){const e=this.sum();if(this.peek()!=='end')syntax('Check brackets and operations.');return e;}
- private sum():Expr{let e=this.product();while(['+','-'].includes(this.peek())){const op=this.take();e={kind:'binary',op,left:e,right:this.product()};}return e;}
- private product():Expr{
+ private sum():FunctionExpression{
+  let e=this.product(),op=this.peek();
+  while(op==='+'||op==='-'){
+   this.take();e={kind:'binary',op,left:e,right:this.product()};op=this.peek();
+  }
+  return e;
+ }
+ private product():FunctionExpression{
   let e=this.unary();
   while(true){
    const token=this.peek(),explicit=token==='*'||token==='/';
    if(!explicit&&!['x','(','pi','e','sin','cos','tan','exp','ln','log'].includes(token))break;
-   const op=explicit?this.take():'*';e={kind:'binary',op,left:e,right:this.unary()};
+   const op=explicit?token:'*';if(explicit)this.take();
+   e={kind:'binary',op,left:e,right:this.unary()};
   }return e;
  }
- private unary():Expr{if(['+','-'].includes(this.peek()))return {kind:'unary',op:this.take(),arg:this.unary()};return this.power();}
- private power():Expr{const e=this.atom();if(this.peek()!=='^')return e;this.take();return {kind:'binary',op:'^',left:e,right:this.unary()};}
- private atom():Expr{
+ private unary():FunctionExpression{
+  const op=this.peek();
+  if(op==='+'||op==='-'){this.take();return {kind:'unary',op,arg:this.unary()};}
+  return this.power();
+ }
+ private power():FunctionExpression{const e=this.atom();if(this.peek()!=='^')return e;this.take();return {kind:'binary',op:'^',left:e,right:this.unary()};}
+ private atom():FunctionExpression{
   const t=this.take();
   if(t==='x')return {kind:'x'};
-  if(t==='e'||t==='pi'||/^\d|^\./.test(t))return {kind:'number',value:bounded(t==='e'?Math.E:t==='pi'?Math.PI:Number(t))};
+  if(t==='e'||t==='pi'||/^\d|^\./.test(t))return {kind:'number',value:bounded(t==='e'?Math.E:t==='pi'?Math.PI:Number(t)),text:t};
   if(t==='('){const e=this.sum();if(this.take()!==')')syntax('Close the bracket.');return e;}
   if(['sin','cos','tan','exp','ln','log'].includes(t)){if(this.take()!=='(')syntax('Put the function argument in brackets.');const arg=this.sum();if(this.take()!==')')syntax('Close the function bracket.');return {kind:'call',name:t,arg};}
   return syntax('Expected a number, x, function or bracket.');
  }
 }
+export function parseFunctionExpression(input:string):FunctionExpression{
+ return new Parser(tokenize(input)).parse();
+}
 // Recognize affine arithmetic without evaluating arbitrary variable expressions.
-function affine(e:Expr):Affine|null{
+function affine(e:FunctionExpression):Affine|null{
  if(e.kind==='number')return {m:0,c:e.value};
  if(e.kind==='x')return {m:1,c:0};
  if(e.kind==='unary'){const a=affine(e.arg);return a?{m:e.op==='-'?-a.m:a.m,c:e.op==='-'?-a.c:a.c}:null;}
@@ -88,8 +108,8 @@ function affine(e:Expr):Affine|null{
   case '^':if(!b.m&&b.c===1)return a;if(a.m||b.m)return null;if(a.c===0&&b.c<=0)return domain('This power is undefined.');return {m:0,c:bounded(a.c**b.c)};
  }return null;
 }
-const constant=(e:Expr):number|null=>{const a=affine(e);return a&&a.m===0?a.c:null;};
-function shape(e:Expr):Shape{
+const constant=(e:FunctionExpression):number|null=>{const a=affine(e);return a&&a.m===0?a.c:null;};
+function shape(e:FunctionExpression):Shape{
  if(e.kind==='unary'){const a=shape(e.arg);return e.op==='-'?{...a,scale:-a.scale,shift:-a.shift}:a;}
  if(e.kind==='call'){
   const a=affine(e.arg);if(!a||!a.m)return familyError();
@@ -144,7 +164,7 @@ function cubic(input:string):AdvancedEquation{
   criticalXs:(from,to)=>roots.filter(x=>x>Math.min(from,to)&&x<Math.max(from,to)).sort((x,y)=>x-y)};
 }
 function transformed(input:string,family:Exclude<AdvancedFamily,'cubic'>):AdvancedEquation{
- const f=shape(new Parser(tokenize(input)).parse());
+ const f=shape(parseFunctionExpression(input));
  const expected:Record<Exclude<AdvancedFamily,'cubic'>,Primitive[]>={reciprocal:['inverse'],exponential:['exp'],logarithmic:['ln'],wave:['sin','cos','tan']};
  if(!expected[family].includes(f.primitive))return familyError();
  const {primitive}=f,m=nonzero(f.m),c=bounded(f.c),a=nonzero(f.scale),k=bounded(f.shift);

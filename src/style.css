@@ -982,7 +982,8 @@ main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;paddi
 .last-attempt[data-plotted=true] .last-attempt-label::before{
  content:'';width:24px;flex:none;border-top:3px dotted #a12531;
 }
-#last-attempt-equation{min-width:0;font:700 clamp(15px,2vw,17px)/1.3 ui-monospace,monospace;color:#412c2d;overflow-wrap:anywhere}
+#last-attempt-equation{min-width:0;max-width:100%;overflow:auto;font-size:clamp(16px,2vw,19px);line-height:1.3;color:#412c2d}
+#last-attempt-equation math{font-size:1em;math-style:normal}
 #last-attempt-visibility{font-size:12px;color:#66513e}
 .flight-hint{display:grid;gap:5px;padding-top:5px;border-top:1px solid #dec7b6;min-width:0}
 .hint-line{display:flex;align-items:center;justify-content:space-between;gap:8px}

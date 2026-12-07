@@ -18,12 +18,15 @@ const dottedGraph=(page:Page)=>page.locator('[data-layer="last-attempt"] path[st
 test('a relay cannon can be tested first and only failed flights use a Pip',async({page})=>{
  await enterLevel(page,1,1,3);
  const input=page.locator('#equation-input'),testButton=page.getByRole('button',{name:'Test cannon B'});
- const feedback=page.locator('#flight-result'),equation=page.locator('#last-attempt-equation'),queue=page.locator('#pip-queue');
+ const feedback=page.locator('#flight-result'),equation=page.locator('#last-attempt-equation math'),queue=page.locator('#pip-queue');
  const launch=page.getByRole('button',{name:'▶ Launch route',exact:true});
  await openFree(page,'B');
  await expect(testButton).toBeDisabled();
  await input.fill('x²');await expect(testButton).toBeDisabled();
  await input.fill('x');await expect(testButton).toBeEnabled();
+ await page.getByRole('button',{name:'Use boxes',exact:true}).click();
+ await expect(page.locator('[data-parameter="m"]')).toHaveValue('1');
+ await expect(page.locator('[data-parameter="c"]')).toHaveValue('0');
  await expect(testButton).toHaveAccessibleDescription('Misses cost 1 Pip');
  await expect(launch).toBeDisabled();
  await testButton.press('Enter');
@@ -32,11 +35,12 @@ test('a relay cannon can be tested first and only failed flights use a Pip',asyn
  await expect(cannon(page,'B')).toHaveAttribute('data-status','revise');
  await expect(cannon(page,'A')).toHaveAttribute('data-status','empty');
  await expect(page.locator('#last-attempt-label')).toHaveText('Last attempt · Cannon B');
- await expect(equation).toHaveText('y = x');
+ await expect(equation).toHaveText('y=x');
+ await expect(equation).toHaveAccessibleName('y equals x');
  await expect(dottedGraph(page)).toHaveAttribute('stroke-dasharray','0.5 6');
  const failedPath=await dottedGraph(page).getAttribute('d');
  await openFree(page,'B');await input.fill('11-x');
- await expect(equation).toHaveText('y = x');
+ await expect(equation).toHaveAccessibleName('y equals x');
  await expect(dottedGraph(page)).toHaveAttribute('d',failedPath!);
  await testButton.click();
  await expect(feedback).toContainText('reached the exit and returned to the queue');
@@ -55,10 +59,10 @@ test('a relay cannon can be tested first and only failed flights use a Pip',asyn
  await expect(queue).toContainText('4 waiting');
  await expect(cannon(page,'A')).toHaveAttribute('data-status','tested');
 
- await enterFree(page,'y = x+2','B');
+ await enterFree(page,'y = (1)*x+(2)','B');
  await launch.click();
  await expect(feedback).toContainText('Cannon B');
- await expect(equation).toHaveText('y = x+2');
+ await expect(equation).toHaveText('y=x+2');
  await expect(queue).toContainText('3 waiting');
  await expect(cannon(page,'A')).toHaveAttribute('data-status','tested');
  await expect(cannon(page,'B')).toHaveAttribute('data-status','revise');
@@ -72,11 +76,14 @@ test('the fired Pip reports the failed equation inside the scene without coverin
  await page.setViewportSize({width:390,height:844});
  await enterLevel(page,3,2,0);
  await openFree(page,'A');
- await page.locator('#equation-input').fill('x² + 1');
+ await page.locator('#equation-input').fill('x²/2 + 1');
  const testButton=page.getByRole('button',{name:'Test cannon A'});
  await testButton.click();
  const panel=page.locator('.stage > #flight-feedback');
- await expect(page.locator('#last-attempt-equation')).toHaveText('y = x² + 1');
+ const equation=panel.locator('#last-attempt-equation math');
+ await expect(equation).toHaveAccessibleName('y equals fraction 1 over 2 end fraction x to the power 2 plus 1');
+ await expect(equation.locator('mfrac')).toBeVisible();
+ await expect(equation.locator('msup')).toBeVisible();
  await expect(panel.locator('#feedback-pip .pip-body')).toBeVisible();
  await expect(page.locator('#flight-hint')).toBeHidden();
  await expect(page.locator('#graph-preview')).toBeHidden();

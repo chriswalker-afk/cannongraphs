@@ -33,6 +33,8 @@ import {modePolicy,modeBudget,modeObjective,type LearningMode} from './game/lear
 import {graphPreview} from './engine/trajectories/graphPreview';
 import {createFeedbackHistory,recordAttemptFeedback} from './game/flightDiagnosis';
 import {mountFlightHint} from './ui/flightHint';
+import {flightEquationNotation} from './game/flightEquationNotation';
+import {renderInlineEquation} from './ui/mathNotation';
 import {createLevelState,canPlan,canLaunch,beginAttempt,finishAttempt,restartLevel,isTerminal,advanceCelebration,finishCelebration,type AttemptScope} from './game/levelState';
 import {levelStars} from './game/scoring';
 import {bankedGems} from './animations/gemTimeline';
@@ -436,9 +438,8 @@ function refreshAfterEdit(){
 function showFailedEquation(cannonId:string,launched:typeof plan){
  const entry=getPlanEntry(launched,cannonId);
  if(!entry?.equation)return;
- const text=entry.text.trim();
  attemptLabel.textContent='Last attempt · Cannon '+cannonId;
- attemptEquation.textContent=/^y\s*=/i.test(text)?text:'y = '+text;
+ attemptEquation.replaceChildren(renderInlineEquation(flightEquationNotation(entry.equation,entry.text)));
  let paths:ReturnType<typeof graphPreview>=[];
  try{paths=graphPreview(entry.equation,level.bounds);}catch{/* The submitted equation can still be shown. */}
  scene.setLastAttemptGraph(paths);
