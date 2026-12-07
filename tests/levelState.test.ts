@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createLevelState,beginAttempt,finishAttempt,restartLevel,canPlan,canLaunch,isTerminal,advanceCelebration,finishCelebration,activeCount,type LevelState} from '../src/game/levelState';
 import {parseLinearEquation} from '../src/engine/equations/linear';
 import {simulateLinearAttempt} from '../src/engine/simulation/linearAttempt';
-import {meadowPreview} from '../src/levels/worlds/meadow';
+import {meadowPreview,meadowRelay} from '../src/levels/worlds/meadow';
 const attempt=(s:string)=>simulateLinearAttempt(parseLinearEquation(s),meadowPreview.cannons[0],meadowPreview);
 const misfire=attempt('x+1'),splat=attempt('2-x'),miss=attempt('1.01x-.01'),success=attempt('x');
 const check=(s:LevelState)=>assert.equal(s.waiting+s.failed+s.saved+activeCount(s),s.total);
@@ -38,4 +38,26 @@ test('restart refills queue and prevents stale callbacks from resolving new laun
  const a=launch(createLevelState(5)),b=finish(a),c=restartLevel(b);
  assert.equal(c.phase,'planning');assert.equal(c.waiting,5);assert.equal(c.failed,0);assert.equal(c.lastResult,null);check(c);
  const d=launch(c,success);assert.notEqual(d.active!.id,a.active!.id);assert.equal(finishAttempt(d,a.active!.id),d);assert.equal(finish(d).phase,'celebrating');
+});
+test('a cannon test returns its Pip after a capture or exit without completing the level',()=>{
+ const capture=simulateLinearAttempt(parseLinearEquation('x'),meadowRelay.cannons[0],meadowRelay);
+ assert.equal(capture.event.kind,'cannon');
+ for(const result of [capture,success]){
+  const s=createLevelState(1),active=beginAttempt(s,result,'cannon');check(active);
+  assert.equal(active.waiting,0);
+  assert.equal(beginAttempt(active,result,'cannon'),active);
+  const done=finish(active);
+  assert.equal(done.phase,'planning');assert.equal(done.waiting,1);assert.equal(done.failed,0);
+  assert.equal(done.saved,0);assert.equal(done.celebration,null);
+  assert.equal(finishAttempt(done,active.active!.id),done);
+ }
+});
+test('an unsuccessful test uses the last scored Pip and replenishes the Cadet queue',()=>{
+ const scored=finish(beginAttempt(createLevelState(1),misfire,'cannon'));
+ assert.equal(scored.phase,'gameOver');assert.equal(scored.waiting,0);assert.equal(scored.failed,1);
+ let cadet=createLevelState(1,1,true);
+ const failed=beginAttempt(cadet,misfire,'cannon');cadet=finishAttempt(failed,failed.active!.id);
+ assert.equal(cadet.phase,'retry');assert.equal(cadet.waiting,1);assert.equal(cadet.failed,1);
+ const passed=beginAttempt(cadet,success,'cannon');cadet=finishAttempt(passed,passed.active!.id);
+ assert.equal(cadet.phase,'retry');assert.equal(cadet.waiting,1);assert.equal(cadet.failed,1);
 });

@@ -16,6 +16,6 @@ export function attemptFeedback(result:AttemptResult):string{
   case 'domain':return event.reason==='asymptote'?'The flight cannot continue across an asymptote.':'The curve could not be resolved safely. Try simpler parameters.';
   case 'misfire':if(event.undefinedAtSource)return 'Misfire — one Pip used. Your equation is undefined or non-finite at the cannon’s x-coordinate.';return 'Misfire — one Pip used. At x = '+fmt(result.source.x)+', your equation gives y = '+fmt(result.source.y+event.startError)+', not '+fmt(result.source.y)+'.';
   case 'obstacle':return 'Splat! Your Pip hit '+(event.obstacleKind==='floor'?'the floor':event.obstacleKind==='wall'?'a wall':event.obstacleKind==='ceiling'?'a ceiling':'a platform')+' near '+at+'.';
-  case 'boundary':return 'Missed the exit! Your graph reached the '+event.edge+' edge at '+at+'.';
+  case 'boundary':return 'The Pip missed its target. Your graph reached the '+event.edge+' edge at '+at+'.';
  }
 }

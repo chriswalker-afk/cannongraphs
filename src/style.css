@@ -5,8 +5,7 @@
 /* Original Pip sprites: a compact, animated waiting queue. */
 .pip-queue{display:grid;justify-items:center;gap:0;flex-shrink:0;min-width:0}.pip-lineup{display:flex;align-items:center;gap:1px;overflow:hidden}.queue-pip{width:33px;height:34px;display:block;overflow:visible;transition:opacity .15s}.queue-pip.demo-away{visibility:hidden}.pip-count{font-size:11px;line-height:1.1;font-weight:750;color:#785633;white-space:nowrap}.pip-bob{transform-box:fill-box;transform-origin:center bottom;animation:pip-bounce 1.45s ease-in-out infinite;animation-delay:var(--pip-delay,0s)}@keyframes pip-bounce{0%,65%,100%{transform:translateY(0) scale(1)}16%{transform:translateY(0) scale(1.08,.94)}31%{transform:translateY(-12%) scale(.95,1.05)}48%{transform:translateY(0) scale(1.03,.98)}}.preview-fire{font-size:12px;padding:6px 10px;background:#e4edf2;color:#234d78;border:1px solid #b8cdd8;white-space:nowrap}.launch-panel{gap:3px}.launch-panel small{min-height:12px;line-height:1.1}@media(max-width:650px){header{flex-wrap:wrap}.pip-queue{order:3;flex:1 1 100%;display:flex;justify-content:center;align-items:center;gap:8px}.queue-pip{width:23px;height:24px}.pip-count{font-size:10px}.preview-fire{font-size:10px;padding:4px 6px}.launch-panel small{max-width:90px}}@media(max-height:420px){.queue-pip{width:23px;height:24px}.pip-count{font-size:10px}.preview-fire{font-size:10px;padding:4px 6px}}
 
-/* Attempt outcome remains in the planning dock, without covering the grid. */
-.planning-editor{flex:1;min-width:0;display:grid;gap:3px}.planning-editor .equation-editor{min-width:0}.flight-result{font-size:12px;font-weight:700;line-height:1.25;color:#315779;overflow-wrap:anywhere}.flight-result[hidden]{display:none}.flight-result[data-outcome=success]{color:#287744}.flight-result[data-outcome=failure]{color:#9d342e}.launch-panel small{max-width:112px}.editor-entry input:disabled{opacity:.75}.editor-tools button:disabled{opacity:.45}@media(max-width:650px){.flight-result{font-size:11px}.launch-panel small{max-width:76px}}
+.planning-editor{flex:1;min-width:0;display:grid;gap:3px}.planning-editor .equation-editor{min-width:0}.flight-result{font-size:12px;font-weight:700;line-height:1.25;color:#315779;overflow-wrap:anywhere}.flight-feedback[data-outcome=success] .flight-result{color:#226442}.flight-feedback[data-outcome=failure] .flight-result{color:#882a2e}.launch-panel small{max-width:112px}.editor-entry input:disabled{opacity:.75}.editor-tools button:disabled{opacity:.45}@media(max-width:650px){.flight-result{font-size:11px}.launch-panel small{max-width:76px}}
 
 /* Budget and terminal state. Creature icons are counted, never refilled after a failure. */
 .queue-pip[data-status=lost]{opacity:.32;filter:grayscale(.8)}.queue-pip[data-status=lost] .pip-bob,.queue-pip[data-status=active] .pip-bob{animation:none}.queue-pip[data-status=active]{opacity:.45;outline:1px dashed #2583ca;border-radius:50%}.queue-pip[data-status=saved]{filter:drop-shadow(0 0 2px #41a85b)}.restart-level{font-size:12px;padding:6px 10px;background:#e4edf2;color:#234d78;border:1px solid #b8cdd8;white-space:nowrap}.stage{position:relative}.level-resolution{position:absolute;z-index:2;top:12px;left:50%;transform:translateX(-50%);width:min(320px,calc(100% - 24px));background:#fffaf0;border:2px solid #b6c5ad;box-shadow:0 5px 20px #29495d30;border-radius:15px;padding:11px 14px;text-align:center;display:grid;gap:5px;justify-items:center}.level-resolution[hidden]{display:none}.level-resolution[data-outcome=failure]{border-color:#d5a489}.resolution-icon{font-size:25px;color:#bd852e;line-height:1}.level-resolution h2{font-size:18px;margin:0;color:#234d78}.level-resolution h2:focus{outline:2px solid #d58a32;outline-offset:3px;border-radius:3px}.level-resolution p{font-size:12px;color:#536579;line-height:1.3}.level-resolution button{font-size:13px;padding:6px 14px}.level-resolution[data-outcome=failure] button{background:#2583ca}@media(max-width:650px){.pip-count{white-space:normal;text-align:center}.restart-level{font-size:10px;padding:4px 6px}.level-resolution{top:6px;padding:8px 10px}.level-resolution h2{font-size:15px}.resolution-icon{font-size:19px}}@media(max-height:420px){.level-resolution{top:4px;padding:5px 9px;gap:3px}.resolution-icon{display:none}.level-resolution h2{font-size:15px}.level-resolution p{font-size:11px}.restart-level{font-size:10px;padding:4px 6px}}
@@ -29,11 +28,6 @@
 @media(max-width:650px){.level select{max-width:145px;font-size:11px}.plan-card{min-width:130px;flex-basis:130px;padding:4px 6px;gap:5px;min-height:43px}.plan-glyph{width:23px;height:25px;font-size:14px}.plan-equation{font-size:12px}.plan-cannon{font-size:10px}.plan-status{font-size:9px}.plan-head{font-size:11px}.plan-cards{gap:4px}.flight-plan{gap:2px}}
 @media(max-height:500px){.plan-card{padding:3px 6px;min-height:39px;gap:5px}.plan-glyph{width:22px;height:24px}.plan-copy{gap:1px}.plan-cards{padding-top:2px;padding-bottom:2px}.flight-plan{gap:1px}.planning-footer{gap:6px}.editor-top label,.editor-family{font-size:11px}}
 
-/* Small, optional post-flight maths feedback. Keep the previous prompt while editing. */
-.flight-hint{display:grid;gap:3px;border-left:3px solid #c79c52;background:#f8f0dc;border-radius:6px;padding:5px 7px;min-width:0;color:#42566a}
-.flight-hint[hidden],#hint-evidence[hidden]{display:none}.hint-line{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}.hint-copy{min-width:0;flex:1}.hint-copy strong{display:block;font-size:11px;line-height:1.15;color:#77552e}.hint-copy p,#hint-evidence{font-size:12px;line-height:1.25;color:#344e62;overflow-wrap:anywhere}#hint-toggle{padding:4px 7px;font-size:11px;line-height:1.2;flex:none;border:1px solid #c5b390;background:#fffaf0;color:#694d31;border-radius:6px}#hint-evidence{padding-top:3px;border-top:1px solid #d8c9ab;max-height:54px;overflow:auto}
-@media(max-width:650px){.hint-copy strong{font-size:10px}.hint-copy p,#hint-evidence{font-size:11px}.hint-line{gap:4px}.flight-hint{padding:4px 5px}#hint-toggle{font-size:10px;padding:3px 5px}}
-@media(max-height:500px){.flight-hint{padding:3px 5px;gap:2px}.hint-copy p,#hint-evidence{font-size:11px}#hint-evidence{max-height:34px}}
 /* On exceptionally short screens retain a usable plot rather than clipping the editor. */
 @media(max-height:380px), (max-height:560px) and (max-width:650px){main{height:auto;min-height:100dvh;grid-template-rows:auto auto minmax(160px,1fr) auto}.stage{min-height:160px}}
 
@@ -415,6 +409,9 @@ main.home-screen{height:auto;min-height:100dvh;grid-template-rows:auto minmax(15
 .popup-nav{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
 .popup-nav button{font-size:11px;padding:7px 9px;background:#e4edf2;color:#315779;border:1px solid #b8cdd8}
 .popup-nav #popup-done{background:#31894f;color:white;margin-left:auto;border-color:#31894f}
+.cannon-test-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-top:6px;border-top:1px solid #d9e1e0}
+.cannon-test-actions button{min-height:36px;padding:6px 11px;background:#255d82;font-size:13px;overflow-wrap:anywhere}
+.cannon-test-actions small{color:#66513e;font-size:12px}
 @media(max-width:650px){.cannon-popup{padding:9px;gap:7px}.parameter-equation{font-size:18px;gap:3px 1px;padding:7px 5px}.coefficient-input{width:45px;font-size:16px}.parameter-step{padding:3px 5px}.halo-legend{font-size:9px;gap:3px 6px}.program-summary{gap:4px 6px}.game-screen .planning-footer{flex-wrap:wrap}.game-screen .launch-panel{flex:1 1 auto}}
 @media(max-height:460px){.cannon-popup{gap:6px;padding:8px}.parameter-equation{padding:5px}.parameter-help{font-size:10px}.popup-nav button{padding:5px 8px}}
 @media(forced-colors:active){.planning-halo{forced-color-adjust:none}.cannon-target:focus-visible{outline:2px solid Highlight}}
@@ -861,7 +858,7 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 .salvage-mount:focus-visible .mount-ring{stroke:#214e72;stroke-width:3}
 @media(max-width:650px){
  main.game-screen[data-has-anchors=true]{padding:4px;gap:4px;grid-template-rows:auto auto minmax(260px,1fr) auto}
- main.game-screen[data-has-anchors=true]>.stage{min-height:260px}
+ main.game-screen[data-has-anchors=true] .scene-layout>.stage{min-height:260px}
  main.game-screen[data-has-anchors=true]>header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:3px 5px}
  main.game-screen[data-has-anchors=true] .brand{grid-column:1;grid-row:1;gap:5px}
  main.game-screen[data-has-anchors=true] .brand>div{display:block}
@@ -902,7 +899,7 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 @media(max-width:360px){.anchor-tray-heading{display:grid;gap:0}.anchor-tray[data-parts="1"] .anchor-part{grid-template-columns:24px auto minmax(0,1fr)}.anchor-tray[data-parts="1"] .anchor-part-status{grid-column:2/-1;grid-row:2}}
 @media(max-height:620px) and (min-width:651px){
  main.game-screen[data-has-anchors=true]{grid-template-rows:auto auto minmax(210px,1fr) auto}
- main.game-screen[data-has-anchors=true]>.stage{min-height:210px}
+ main.game-screen[data-has-anchors=true] .scene-layout>.stage{min-height:210px}
  main.game-screen[data-has-anchors=true] .brand h1{font-size:19px}
  main.game-screen[data-has-anchors=true] .queue-pip{width:19px;height:20px}
  .anchor-tray{padding:3px 5px}.anchor-part{min-height:40px}.anchor-instructions{font-size:10px}
@@ -913,7 +910,11 @@ main.game-screen[data-has-anchors=true] .launch{padding:5px 12px;min-height:34px
 main.game-screen{height:auto;min-height:100dvh;max-width:none;gap:4px;padding:5px;grid-template-areas:"heading" "tools" "scene" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto;grid-template-columns:minmax(0,1fr)}
 main.game-screen>header{grid-area:heading;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
 main.game-screen>.toolbar{grid-area:tools;min-width:0;gap:3px 6px;padding:4px 8px;border-radius:8px}
-main.game-screen>.stage{grid-area:scene;min-height:260px;position:relative;border-radius:10px}
+main.game-screen>.stage,.scene-layout{grid-area:scene}
+.scene-layout{display:flex;flex-direction:column;gap:4px;min-width:0}
+.scene-layout>.stage{flex:1}
+main.game-screen>.stage,.game-screen .scene-layout>.stage{min-height:260px;position:relative;border-radius:10px}
+main.game-screen:has(.scene-layout .flight-feedback:not([hidden])){height:auto;min-height:100dvh}
 main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;padding:5px 8px;border-radius:8px}
 .game-screen .brand{flex:1 1 180px;gap:5px}
 .game-screen .brand>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
@@ -944,8 +945,36 @@ main.game-screen>.planning-footer{grid-area:launch;min-width:0;gap:4px 8px;paddi
 .game-screen .graph-disclosure #level-objective{font-size:13px;line-height:1.4;margin:0;max-width:min(420px,calc(100vw - 16px))}
 .game-screen .graph-disclosure .halo-legend{font-size:12px;line-height:1.4;flex-wrap:wrap;gap:6px 10px}
 .game-screen .graph-disclosure:not([open])>.graph-disclosure-content{display:none}
-.game-screen .flight-hint{position:relative}
-.game-screen #hint-evidence:not([hidden]){position:absolute;z-index:20;bottom:calc(100% + 6px);left:0;width:min(420px,100%);max-height:min(220px,45vh);overflow:auto;padding:10px;background:#fffaf0;border:1px solid #cdb885;border-radius:8px;box-shadow:0 4px 16px #24374635;font-size:13px;line-height:1.4}
+.scene-layout .flight-feedback{
+ align-self:center;width:min(100%,760px);display:grid;gap:7px;
+ padding:8px 13px;background:#f3f8fb;border:1px solid #a9c3d1;border-radius:10px;color:#294752;
+}
+.scene-layout .flight-feedback[data-outcome=failure]{background:#fff6ed;border-color:#dcac93}
+.scene-layout .flight-feedback[data-outcome=success]{background:#eff8ed;border-color:#a7c8ad}
+.scene-layout .flight-result{font-size:clamp(14px,2vw,17px);line-height:1.3}
+.flight-summary{display:grid;gap:5px;min-width:0}
+.last-attempt{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;min-width:0}
+.last-attempt-label{display:inline-flex;align-items:center;gap:6px;color:#743c35;font-size:12px;font-weight:750}
+.last-attempt[data-plotted=true] .last-attempt-label::before{
+ content:'';width:24px;flex:none;border-top:3px dotted #a12531;
+}
+#last-attempt-equation{min-width:0;font:700 clamp(15px,2vw,17px)/1.3 ui-monospace,monospace;color:#412c2d;overflow-wrap:anywhere}
+#last-attempt-visibility{font-size:12px;color:#66513e}
+.flight-hint{display:grid;gap:5px;padding-top:5px;border-top:1px solid #dec7b6;min-width:0}
+.hint-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hint-copy{min-width:0}
+.hint-copy strong{display:block;font-size:14px;color:#613f2e}
+.hint-copy p,#hint-evidence{font-size:14px;line-height:1.35;overflow-wrap:anywhere}
+#hint-toggle{
+ flex:none;min-height:32px;padding:4px 8px;font-size:12px;
+ border:1px solid #c5b390;background:#fffaf0;color:#694d31;border-radius:6px;
+}
+#hint-evidence{padding-top:5px;border-top:1px solid #dec7b6}
+.scene-layout .flight-feedback[hidden],.last-attempt[hidden],.flight-hint[hidden],#hint-evidence[hidden]{display:none}
+@media(max-width:650px),(max-height:500px){
+ .scene-layout .flight-feedback{padding:6px 8px;gap:4px}
+ .flight-summary{gap:3px}
+}
 main.game-screen[data-tutorial=true]{grid-template-areas:"heading" "tools" "scene" "coach" "launch";grid-template-rows:auto auto minmax(260px,1fr) auto auto}
 .game-screen .tutorial-coach{grid-area:coach;min-width:0;min-height:0;overflow:auto;align-self:stretch;align-items:start;gap:7px;padding:9px 11px}
 .game-screen .tutorial-coach h2{font-size:17px;line-height:1.2}
@@ -1006,7 +1035,7 @@ main.game-screen[data-focus-view=true]>.planning-footer{padding:4px 7px}
 }
 @media(max-height:480px) and (min-width:651px){
  main.game-screen{grid-template-rows:auto auto minmax(210px,1fr) auto}
- main.game-screen>.stage{min-height:210px}
+ main.game-screen>.stage,.game-screen .scene-layout>.stage{min-height:210px}
  main.game-screen[data-tutorial=true]{grid-template-rows:auto auto minmax(210px,1fr) auto}
  main.game-screen .queue-pip{width:18px;height:19px}
  main.game-screen>.toolbar,main.game-screen>header,main.game-screen>.planning-footer{padding:3px 6px}
@@ -1045,7 +1074,7 @@ main.game-screen[data-tray-rail=true],main.game-screen[data-tray-rail=true][data
  height:100dvh;min-height:390px;grid-template-columns:minmax(0,1fr) clamp(225px,28vw,260px);
  grid-template-areas:"heading heading" "tools tools" "scene tray" "launch launch";grid-template-rows:auto auto minmax(210px,1fr) auto
 }
-main.game-screen[data-tray-rail=true]>.stage{min-height:210px}
+main.game-screen[data-tray-rail=true] .scene-layout>.stage{min-height:210px}
 main.game-screen[data-tray-rail=true]>.anchor-tray{grid-area:tray;display:flex;flex-direction:column;align-items:stretch;justify-content:start;flex-wrap:nowrap;min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain;padding:7px;gap:6px;border-radius:10px}
 main.game-screen[data-tray-rail=true] .anchor-tray-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
 main.game-screen[data-tray-rail=true] .anchor-parts{display:grid;grid-template-columns:minmax(0,1fr);flex:none;gap:5px}

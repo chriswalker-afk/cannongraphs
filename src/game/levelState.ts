@@ -1,6 +1,7 @@
-import type {AttemptResult} from '../engine/simulation/linearAttempt';
+import {reachedDestination,type AttemptResult} from '../engine/simulation/linearAttempt';
 export type LevelPhase='planning'|'launching'|'retry'|'celebrating'|'success'|'gameOver';
-export interface ActiveAttempt {readonly id:number;readonly result:AttemptResult}
+export type AttemptScope='route'|'cannon';
+export interface ActiveAttempt {readonly id:number;readonly result:AttemptResult;readonly scope:AttemptScope}
 export interface Celebration {readonly id:number;readonly result:AttemptResult;readonly count:number;readonly dispatched:number;readonly arrived:number}
 export interface LevelState {
  readonly phase:LevelPhase;readonly total:number;readonly waiting:number;readonly unlimited:boolean;
@@ -14,13 +15,17 @@ export function createLevelState(total:number,nextAttemptId=1,unlimited=false):L
 export function canPlan(s:LevelState):boolean{return s.phase==='planning'||s.phase==='retry';}
 export function canLaunch(s:LevelState):boolean{return canPlan(s)&&s.waiting>0&&s.active===null;}
 export function activeCount(s:LevelState):number{return (s.active?1:0)+(s.celebration?s.celebration.dispatched-s.celebration.arrived:0);}
-export function beginAttempt(s:LevelState,result:AttemptResult):LevelState{
+export function beginAttempt(s:LevelState,result:AttemptResult,scope:AttemptScope='route'):LevelState{
  if(!canLaunch(s))return s;
- return {...s,phase:'launching',waiting:s.waiting-1,active:{id:s.nextAttemptId,result},nextAttemptId:s.nextAttemptId+1,lastResult:null};
+ return {...s,phase:'launching',waiting:s.waiting-1,active:{id:s.nextAttemptId,result,scope},nextAttemptId:s.nextAttemptId+1,lastResult:null};
 }
 export function finishAttempt(s:LevelState,id:number):LevelState{
  if(s.phase!=='launching'||s.active?.id!==id)return s;
- const result=s.active.result,success=result.event.kind==='exit';
+ const {result,scope}=s.active;
+ if(scope==='cannon'&&reachedDestination(result)){
+  return {...s,phase:s.failed?'retry':'planning',waiting:s.waiting+1,active:null,lastResult:result};
+ }
+ const success=result.event.kind==='exit';
  const celebration:Celebration|null=success&&s.waiting>0?{id:s.nextAttemptId,result,count:s.waiting,dispatched:0,arrived:0}:null;
  return {...s,phase:celebration?'celebrating':success?'success':s.unlimited||s.waiting>0?'retry':'gameOver',
   waiting:!success&&s.unlimited?s.total:s.waiting,

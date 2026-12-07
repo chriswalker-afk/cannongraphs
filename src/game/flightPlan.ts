@@ -1,5 +1,5 @@
 import {cannonEquationKey,type CannonEquation} from '../engine/equations/advanced';
-import type {AttemptResult} from '../engine/simulation/linearAttempt';
+import {reachedDestination,type AttemptResult} from '../engine/simulation/linearAttempt';
 import {routeLegs} from '../engine/simulation/linearRoute';
 import type {Level} from '../levels/schema';
 import {lockedLiftEquation,lockedLiftText} from '../levels/liftSpec';
@@ -49,7 +49,7 @@ export function recordFlightEvidence(plan:FlightPlan,launched:FlightPlan,result:
  const legs=routeLegs(result),evidence=new Map<string,LegEvidence>();
  for(const [index,leg] of legs.entries()){
   const loopEnd=result.event.kind==='loop'&&index===legs.length-1;
-  evidence.set(leg.cannonId,!loopEnd&&(leg.event.kind==='cannon'||leg.event.kind==='exit')?'tested':'revise');
+  evidence.set(leg.cannonId,!loopEnd&&reachedDestination(leg)?'tested':'revise');
  }
  return plan.map(entry=>{
   const tested=evidence.get(entry.id),original=getPlanEntry(launched,entry.id);

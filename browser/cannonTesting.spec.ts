@@ -1,0 +1,101 @@
+import {test,expect,type Page} from '@playwright/test';
+import {enterFree,openCannon,openFree} from './helpers/programming';
+
+async function enterLevel(page:Page,world:number,mode:number,index:number){
+ await page.goto('/');
+ await page.locator('#home-play').click();
+ await page.locator('[data-world-number="'+world+'"]').click();
+ await page.locator('.mode-card').nth(mode).click();
+ await page.locator('.level-number').nth(index).click();
+ await page.locator('.selection-play').click();
+ await page.getByRole('button',{name:'Use reduced motion'}).click();
+}
+
+const cannon=(page:Page,id:string)=>page.locator('.cannon-target[data-inspect="'+id+'"]');
+const dottedGraph=(page:Page)=>page.locator('[data-layer="last-attempt"] path[stroke="#a12531"]').first();
+
+test('a relay cannon can be tested first and only failed flights use a Pip',async({page})=>{
+ await enterLevel(page,1,1,3);
+ const input=page.locator('#equation-input'),testButton=page.getByRole('button',{name:'Test cannon B'});
+ const feedback=page.locator('#flight-result'),equation=page.locator('#last-attempt-equation'),queue=page.locator('#pip-queue');
+ const launch=page.getByRole('button',{name:'▶ Launch route',exact:true});
+ await openFree(page,'B');
+ await expect(testButton).toBeDisabled();
+ await input.fill('x²');await expect(testButton).toBeDisabled();
+ await input.fill('x');await expect(testButton).toBeEnabled();
+ await expect(testButton).toHaveAccessibleDescription('Misses cost 1 Pip');
+ await expect(launch).toBeDisabled();
+ await testButton.press('Enter');
+ await expect(feedback).toContainText('Misfire');
+ await expect(queue).toContainText('4 waiting');
+ await expect(cannon(page,'B')).toHaveAttribute('data-status','revise');
+ await expect(cannon(page,'A')).toHaveAttribute('data-status','empty');
+ await expect(page.locator('#last-attempt-label')).toHaveText('Last attempt · Cannon B');
+ await expect(equation).toHaveText('y = x');
+ await expect(dottedGraph(page)).toHaveAttribute('stroke-dasharray','0.5 6');
+ const failedPath=await dottedGraph(page).getAttribute('d');
+ await openFree(page,'B');await input.fill('11-x');
+ await expect(equation).toHaveText('y = x');
+ await expect(dottedGraph(page)).toHaveAttribute('d',failedPath!);
+ await testButton.click();
+ await expect(feedback).toContainText('reached the exit and returned to the queue');
+ await expect(queue).toContainText('4 waiting');
+ await expect(cannon(page,'B')).toHaveAttribute('data-status','tested');
+ await expect(cannon(page,'A')).toHaveAttribute('data-status','empty');
+ await expect(page.locator('#last-attempt')).toBeHidden();
+ await expect(dottedGraph(page)).toHaveCount(0);
+ await expect(page.locator('#level-resolution')).toBeHidden();
+ await expect(launch).toBeDisabled();
+
+ await openFree(page,'A');await input.fill('x+1');
+ await page.getByRole('button',{name:'Test cannon A'}).click();
+ await expect(feedback).toContainText('reached cannon B');
+ await expect(queue).toContainText('4 waiting');
+ await expect(cannon(page,'A')).toHaveAttribute('data-status','tested');
+
+ await enterFree(page,'y = x+2','B');
+ await launch.click();
+ await expect(feedback).toContainText('Cannon B');
+ await expect(equation).toHaveText('y = x+2');
+ await expect(queue).toContainText('3 waiting');
+ await expect(cannon(page,'A')).toHaveAttribute('data-status','tested');
+ await expect(cannon(page,'B')).toHaveAttribute('data-status','revise');
+ await enterFree(page,'11-x','B');await launch.click();
+ await expect(page.locator('#resolution-heading')).toHaveText('Level complete!');
+ await expect(page.locator('#resolution-stars')).toHaveAttribute('aria-label','2 out of 3 stars');
+ await expect(dottedGraph(page)).toHaveCount(0);
+});
+
+test('Ace shows the failed equation and dotted curve above the grid on compact screens',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await enterLevel(page,3,2,0);
+ await openFree(page,'A');
+ await page.locator('#equation-input').fill('x² + 1');
+ const testButton=page.getByRole('button',{name:'Test cannon A'});
+ await testButton.click();
+ const panel=page.locator('#flight-feedback');
+ await expect(page.locator('#last-attempt-equation')).toHaveText('y = x² + 1');
+ await expect(page.locator('#flight-hint')).toBeHidden();
+ await expect(page.locator('#graph-preview')).toBeHidden();
+ await expect(dottedGraph(page)).toBeVisible();
+ for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+  await page.setViewportSize(viewport);
+  await expect(panel).toBeInViewport();
+  const feedbackBox=(await panel.boundingBox())!,plotBox=(await page.locator('.stage').boundingBox())!;
+  expect(feedbackBox.y+feedbackBox.height).toBeLessThanOrEqual(plotBox.y);
+  expect(plotBox.height).toBeGreaterThanOrEqual(210);
+  const axisLabel=(await page.locator('.stage svg').getByText('x',{exact:true}).boundingBox())!;
+  expect(axisLabel.y+axisLabel.height).toBeLessThanOrEqual(plotBox.y+plotBox.height);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+ }
+ for(const waiting of [1,0]){
+  await openCannon(page,'A');await testButton.click();
+  await expect(page.locator('#flight-result')).toContainText('Misfire');
+  await expect(page.locator('#pip-queue')).toContainText(waiting+' waiting');
+ }
+ await expect(page.locator('#resolution-heading')).toHaveText('Out of Pips!');
+ await page.locator('#replay-level').click();
+ await expect(panel).toBeHidden();
+ await expect(dottedGraph(page)).toHaveCount(0);
+ await expect(page.locator('#pip-queue')).toContainText('3 waiting');
+});

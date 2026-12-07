@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseLinearEquation} from '../src/engine/equations/linear';
 import {simulateLinearAttempt} from '../src/engine/simulation/linearAttempt';
-import {simulateLinearRoute,routeLegs} from '../src/engine/simulation/linearRoute';
+import {simulateCannonTest,simulateLinearRoute,routeLegs} from '../src/engine/simulation/linearRoute';
 import {meadowPreview,meadowRelay} from '../src/levels/worlds/meadow';
 import {validateLevel,type Level} from '../src/levels/schema';
 import {attemptFeedback} from '../src/game/attemptFeedback';
@@ -22,6 +22,14 @@ test('original single-cannon level still works and the relay requires both canno
  assert.deepEqual(r.legs[0].end,{x:5,y:5});assert.deepEqual(r.legs[1].start,{x:5,y:5});assert.deepEqual(r.end,{x:10,y:2});
  near(r.pointAt(r.legs[0].length/r.length).y,5);
  const direct=simulateLinearRoute(meadowRelay,plan('(x+8)/9','8-3x/5'));assert.equal(direct.event.kind,'obstacle');assert.equal(direct.legs.length,1);
+});
+test('individual tests use the same flight rules and stop at the first capture',()=>{
+ const [first,last]=good().legs;
+ const testA=simulateCannonTest(meadowRelay,'A',parseLinearEquation('x'));
+ assert.deepEqual(testA.event,first.event);assert.deepEqual(testA.end,first.end);
+ const testB=simulateCannonTest(meadowRelay,'B',parseLinearEquation('8-3x/5'));
+ assert.equal(testB.cannonId,'B');assert.deepEqual(testB.event,last.event);assert.deepEqual(testB.end,last.end);
+ assert.equal(routeLegs(testB).length,1);
 });
 test('closest forward capture wins irrespective of order; terrain wins a capture tie',()=>{
  const base:Level={...meadowRelay,obstacles:[],exit:{x:10,y:1},cannons:[
